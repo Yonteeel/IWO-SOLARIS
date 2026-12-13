@@ -212,7 +212,7 @@ export default function DivineMountainCalculator() {
   const h = hammerResult;
 
   return (
-    <div className="page page-xl">
+    <div className="page page-xl dm-calc">
       <h1>Divine Mountain Calculator</h1>
       <p className="dash-sub">Fill in the white boxes. Results update as you type.</p>
 
