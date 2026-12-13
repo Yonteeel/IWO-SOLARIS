@@ -43,6 +43,41 @@ function SelectField({ label, hint, value, onChange, options }) {
   );
 }
 
+// Two boxes side by side: days and hours
+function TimeRemainingField({ label, hint, days, hours, onDaysChange, onHoursChange }) {
+  const daysId = useId();
+  const hoursId = useId();
+  return (
+    <div className="calc-field">
+      <label htmlFor={daysId}>{label}</label>
+      <div className="calc-split">
+        <div className="calc-split-item">
+          <input
+            id={daysId}
+            value={days}
+            onChange={(e) => onDaysChange(e.target.value)}
+            inputMode="decimal"
+            autoComplete="off"
+          />
+          <span className="calc-split-unit" aria-hidden="true">days</span>
+        </div>
+        <div className="calc-split-item">
+          <input
+            id={hoursId}
+            aria-label={`${label} (hours)`}
+            value={hours}
+            onChange={(e) => onHoursChange(e.target.value)}
+            inputMode="decimal"
+            autoComplete="off"
+          />
+          <span className="calc-split-unit" aria-hidden="true">hours</span>
+        </div>
+      </div>
+      {hint && <span className="calc-hint">{hint}</span>}
+    </div>
+  );
+}
+
 function Results({ rows }) {
   return (
     <dl className="calc-results">
@@ -63,6 +98,9 @@ const bind = (state, setState, key) => ({
 });
 
 const GOLD_HINT = "Accepts 5ae, 2 ag, 1.5T, 500K";
+
+// An empty box counts as 0 (so you can fill in only days, or only hours)
+const numberOrZero = (text) => (text.trim() === "" ? 0 : parseNumber(text));
 
 export default function DivineMountainCalculator() {
   const levels = useMemo(() => eventAnvilData(), []);
@@ -93,7 +131,13 @@ export default function DivineMountainCalculator() {
     startTime: "2:00 PM",
     endTime: "3:00 PM",
   });
-  const [max, setMax] = useState({ goldPerSec: "5ae", currentGold: "0", currentLevel: "0", days: "4" });
+  const [max, setMax] = useState({
+    goldPerSec: "5ae",
+    currentGold: "0",
+    currentLevel: "0",
+    days: "4",
+    hours: "0",
+  });
   const [want, setWant] = useState({
     mode: "level", // "level" or "tier"
     level: "24",
@@ -108,6 +152,14 @@ export default function DivineMountainCalculator() {
   };
   const currentLevel = clampLevel(max.currentLevel);
   const tierOf = (level) => levels.find((r) => r.level === level)?.tier;
+
+  // Time remaining = days + hours, as a number of days
+  const daysRemaining = useMemo(() => {
+    const d = numberOrZero(max.days);
+    const h = numberOrZero(max.hours);
+    if (d == null || h == null) return null;
+    return d + h / 24;
+  }, [max.days, max.hours]);
 
   // Resolve target level for Anvil Desired Calculation from either direct level input or selected tier
   const desiredTargetLevel = useMemo(() => {
@@ -132,19 +184,16 @@ export default function DivineMountainCalculator() {
   const maxResult = useMemo(() => {
     const goldPerSec = parseGold(max.goldPerSec);
     const currentGold = parseGold(max.currentGold);
-    const days = parseNumber(max.days);
-    if ([goldPerSec, currentGold, currentLevel, days].includes(null)) return null;
-    return maxAnvil({ levels, goldPerSec, currentGold, currentLevel, days });
-  }, [max, currentLevel, levels]);
+    if ([goldPerSec, currentGold, currentLevel, daysRemaining].includes(null)) return null;
+    return maxAnvil({ levels, goldPerSec, currentGold, currentLevel, days: daysRemaining });
+  }, [max.goldPerSec, max.currentGold, currentLevel, daysRemaining, levels]);
 
   // Highest level reachable with NO gems: walk up from the current level and
   // stop as soon as the next upgrade would exceed the gold we have or the
   // time we have left. Row N upgrades from N to N + 1.
   const noGemResult = useMemo(() => {
-    if (!maxResult) return null;
-    const days = parseNumber(max.days);
-    if (days == null) return null;
-    const availableMin = days * 24 * 60;
+    if (!maxResult || daysRemaining == null) return null;
+    const availableMin = daysRemaining * 24 * 60;
     const availableGold = Number(maxResult.totalGold);
 
     let gold = 0;
@@ -170,7 +219,7 @@ export default function DivineMountainCalculator() {
     }
 
     return { highest, gold, time, limitedBy };
-  }, [maxResult, max.days, currentLevel, levels]);
+  }, [maxResult, daysRemaining, currentLevel, levels]);
 
   const wantResult = useMemo(() => {
     const eventDays = parseNumber(want.eventDays);
@@ -319,7 +368,14 @@ export default function DivineMountainCalculator() {
           <Field label="Gold/S" hint={GOLD_HINT} {...bind(max, setMax, "goldPerSec")} />
           <Field label="Current Gold" hint={GOLD_HINT} {...bind(max, setMax, "currentGold")} />
           <Field label="Current Anvil Level" hint={`0 to ${topLevel}`} {...bind(max, setMax, "currentLevel")} />
-          <Field label="Days Remaining" {...bind(max, setMax, "days")} />
+          <TimeRemainingField
+            label="Time Remaining"
+            hint="Days and hours, e.g. 4 days 12 hours"
+            days={max.days}
+            hours={max.hours}
+            onDaysChange={(v) => setMax({ ...max, days: v })}
+            onHoursChange={(v) => setMax({ ...max, hours: v })}
+          />
           <Results
             rows={[
               ["Total Gold Available", m && formatGold(m.totalGold)],

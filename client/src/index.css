@@ -2674,3 +2674,28 @@ button.btn { cursor: pointer; font: inherit; font-weight: 700; }
   .dm-calc .calc-field input,
   .dm-calc .calc-field select { transition: none; }
 }
+
+/* ---- Time Remaining (days + hours) field ----
+   Goes at the very bottom of the CSS file, after the .dm-calc block. */
+.calc-split {
+  display: flex;
+  gap: 0.6rem;
+}
+.calc-split-item {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.calc-field .calc-split-item input {
+  padding-right: 3.8rem;
+}
+.calc-split-unit {
+  position: absolute;
+  top: 50%;
+  right: 0.95rem;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+  pointer-events: none;
+}
