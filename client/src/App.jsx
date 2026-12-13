@@ -31,7 +31,7 @@ const pages = {
   "general/character": <Character />,
   "event/divine-mountain/guide": <DivineMountainGuide/>,
   "event/astral-arena/guide": <AstralArenaGuide/>,
-  "event/divine-mountain/Calculator": <DivineMountainCalculator/>,
+  "event/divine-mountain/calculator": <DivineMountainCalculator/>,
   "resources/event-anvil-resources" : <EventAnvil/>,
   "class-guide/necromancer-guide" : <NecromancerGuide/>,
   "other/character-ranker" : <CharacterRanker/>,

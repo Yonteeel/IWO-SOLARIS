@@ -34,7 +34,7 @@ export const menu = [
           {
             label: "Event Calculator",
             title: "Divine Mountain - Event Calculator",
-            path: "event/divine-mountain/Calculator",
+            path: "event/divine-mountain/calculator",
           },
         ],
       },
