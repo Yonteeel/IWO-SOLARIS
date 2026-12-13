@@ -2494,3 +2494,269 @@ button.btn { cursor: pointer; font: inherit; font-weight: 700; }
   color: #1d6b43;
   font-weight: 700;
 }
+
+/* =====================================================================
+   Divine Mountain calculator: restyle
+   Paste this at the VERY BOTTOM of your CSS file (it must come last).
+
+   It only affects the calculator page, because every rule starts with
+   .dm-calc. That means the Damage calculator, which shares .calc-card,
+   .calc-field and .calc-results, is not touched.
+
+   One-line change in DivineMountainCalculator.jsx:
+     <div className="page page-xl">   ->   <div className="page page-xl dm-calc">
+   ===================================================================== */
+
+.dm-calc {
+  --dm-radius: 18px;
+  --dm-shadow: 0 1px 2px rgba(18, 32, 58, 0.05), 0 10px 28px -14px rgba(18, 32, 58, 0.22);
+  --dm-tint: color-mix(in srgb, var(--sun) 13%, #fff);
+  --dm-tint-line: color-mix(in srgb, var(--sun) 38%, transparent);
+  --dm-input-line: color-mix(in srgb, var(--ink) 16%, var(--line));
+}
+
+/* ---------- page header ---------- */
+.dm-calc h1 {
+  font-size: clamp(1.7rem, 3.2vw, 2.4rem);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin-bottom: 0;
+}
+.dm-calc h1::after {
+  content: "";
+  display: block;
+  width: 3.5rem;
+  height: 5px;
+  margin-top: 0.8rem;
+  border-radius: 5px;
+  background: var(--sun);
+}
+.dm-calc .dash-sub {
+  margin: 1rem 0 2rem;
+  font-size: 1.02rem;
+}
+
+/* ---------- layout ----------
+   Phones:   one column, Max Anvil first
+   Tablets:  two columns, Max Anvil spans the top
+   Desktop:  three columns, Max Anvil is the wide one in the middle */
+.dm-calc .calc-grid-feature {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+  max-width: 1560px;
+  margin-inline: auto;
+}
+.dm-calc .calc-card-lg { order: -1; }
+
+@media (min-width: 760px) {
+  .dm-calc .calc-grid-feature { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dm-calc .calc-card-lg { grid-column: 1 / -1; }
+}
+@media (min-width: 1180px) {
+  .dm-calc .calc-grid-feature {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
+    gap: 1.75rem;
+  }
+  .dm-calc .calc-card-lg { grid-column: auto; order: 0; }
+}
+
+/* ---------- cards ---------- */
+.dm-calc .calc-card {
+  padding: 1.5rem 1.6rem 1.3rem;
+  background: #fff;
+  border: 1px solid color-mix(in srgb, var(--line) 75%, #fff);
+  border-radius: var(--dm-radius);
+  box-shadow: var(--dm-shadow);
+}
+
+.dm-calc .calc-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 1.35rem;
+  padding-bottom: 0.9rem;
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+}
+.dm-calc .calc-card h2::before {
+  content: "";
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--sun) 25%, transparent);
+}
+
+.dm-calc .calc-card h3 {
+  margin: 1.6rem 0 1rem;
+  padding-top: 1.25rem;
+  font-size: 0.95rem;
+}
+
+/* ---------- the big Max Anvil card ---------- */
+.dm-calc .calc-card-lg {
+  position: relative;
+  overflow: hidden;
+  padding: 2.1rem 2.2rem 1.7rem;
+  border: 1px solid color-mix(in srgb, var(--sun) 55%, var(--line));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sun) 10%, #fff) 0, #fff 9rem);
+  box-shadow: 0 2px 4px rgba(18, 32, 58, 0.05), 0 20px 44px -20px rgba(232, 150, 12, 0.5);
+}
+.dm-calc .calc-card-lg::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 5px;
+  background: linear-gradient(90deg, var(--sun), var(--sun-deep));
+}
+.dm-calc .calc-card-lg h2 {
+  margin-bottom: 1.6rem;
+  font-size: 1.4rem;
+}
+
+/* Put the four inputs in a 2 x 2 grid when the card is wide enough */
+@media (min-width: 760px) and (max-width: 1179px), (min-width: 1360px) {
+  .dm-calc .calc-card-lg {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.5rem;
+  }
+  .dm-calc .calc-card-lg > h2,
+  .dm-calc .calc-card-lg > .calc-results { grid-column: 1 / -1; }
+}
+
+/* Make the three headline results stand out (rows 2 and 3:
+   "Highest Anvil Tier" and "Max Anvil (No Gems)"). If you reorder the
+   rows in the JSX, change these nth-child numbers. */
+.dm-calc .calc-card-lg .calc-result:nth-child(n + 2):nth-child(-n + 3) dt {
+  color: var(--ink);
+  font-weight: 600;
+}
+.dm-calc .calc-card-lg .calc-result:nth-child(n + 2):nth-child(-n + 3) dd {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+}
+
+/* ---------- inputs ---------- */
+.dm-calc .calc-field { gap: 0.4rem; margin-bottom: 1.1rem; }
+.dm-calc .calc-field label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.dm-calc .calc-field input,
+.dm-calc .calc-field select {
+  width: 100%;
+  padding: 0.72rem 0.95rem;
+  border: 1.5px solid var(--dm-input-line);
+  border-radius: 12px;
+  background-color: #fff;
+  box-shadow: inset 0 1px 2px rgba(18, 32, 58, 0.05);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.dm-calc .calc-field input:hover,
+.dm-calc .calc-field select:hover {
+  border-color: color-mix(in srgb, var(--ink) 45%, var(--line));
+}
+.dm-calc .calc-field input:focus,
+.dm-calc .calc-field select:focus {
+  border-color: var(--ink);
+  outline: none;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--sun) 45%, transparent);
+}
+
+/* Custom dropdown arrow for the Tier select */
+.dm-calc .calc-field select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.6rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2312203a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.95rem center;
+}
+
+.dm-calc .calc-hint {
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+/* ---------- segmented toggle ---------- */
+.dm-calc .calc-toggle {
+  margin-bottom: 1.25rem;
+  padding: 4px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--line) 55%, #fff);
+}
+.dm-calc .calc-toggle span {
+  padding: 0.6rem 0.6rem;
+  border-radius: 10px;
+  font-size: 0.88rem;
+}
+.dm-calc .calc-toggle input:checked + span {
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(18, 32, 58, 0.16), inset 0 -3px 0 var(--sun);
+}
+
+/* ---------- results ---------- */
+.dm-calc .calc-results {
+  margin: 0.5rem 0 0.2rem;
+  padding: 0.2rem 1.15rem;
+  border: 1px solid var(--dm-tint-line);
+  border-radius: 14px;
+  background: var(--dm-tint);
+}
+
+/* Label on the left, value on the right. A long value (like the
+   "Which Levels to Gem" list) drops onto its own line instead of squashing. */
+.dm-calc .calc-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.15rem 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px dashed color-mix(in srgb, var(--sun-deep) 32%, transparent);
+}
+.dm-calc .calc-result:last-child { border-bottom: 0; }
+
+.dm-calc .calc-result dt {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.dm-calc .calc-result dd,
+.dm-calc .calc-card-lg .calc-result dd {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0 0 0 auto;
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.dm-calc .calc-card-lg .calc-result { padding: 0.85rem 0; }
+.dm-calc .calc-card-lg .calc-result dt { font-size: 0.95rem; }
+
+/* ---------- small screens ---------- */
+@media (max-width: 520px) {
+  .dm-calc .calc-card { padding: 1.15rem 1.1rem 1rem; }
+  .dm-calc .calc-card-lg { padding: 1.5rem 1.2rem 1.2rem; }
+  .dm-calc .calc-card-lg h2 { font-size: 1.2rem; }
+  .dm-calc .calc-results { padding: 0.15rem 0.9rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-calc .calc-field input,
+  .dm-calc .calc-field select { transition: none; }
+}
