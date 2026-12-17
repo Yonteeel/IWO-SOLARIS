@@ -133,12 +133,13 @@ const destinySpellPct = (c) =>
     .filter((e) => e.stat === "spellValue")
     .reduce((t, e) => t + e.value, 0);
 
-// spell value = base x (1 + (level bonus % + Destiny %) / 100)
-// scaledValue already equals base x (1 + level bonus / 100), so add base x Destiny / 100.
-// Level bonus and Destiny add into ONE sum and multiply once.
-const spellValueOf = (c) => {
+// spell value = base x (1 + (level bonus % + Destiny % + Skill Damage %) / 100)
+// scaledValue already equals base x (1 + level bonus / 100), so add base x (Destiny % + Skill Damage %) / 100.
+// skillDamage is a fraction (20% -> 0.2), so multiply by 100 to get percent points.
+// Level bonus, Destiny and Skill Damage add into ONE sum and multiply once.
+const spellValueOf = (c, skillDamage = 0) => {
   const sc = scalingByName[c.name];
-  return scaledValue(c.name, c.level) + (sc.base * destinySpellPct(c)) / 100;
+  return scaledValue(c.name, c.level) + (sc.base * (destinySpellPct(c) + skillDamage * 100)) / 100;
 };
 
 // Toggled-on buffs, as { unit, v } with v as a fraction (25% -> 0.25).
@@ -344,8 +345,9 @@ export default function DamageCalculator() {
 
     const rows = comps.map((c) => {
       const sc = scalingByName[c.name];
-      // Damage skills: level bonus and Destiny % go into one sum. Others: level scaling only.
-      const value = isDamage(sc) ? spellValueOf(c) : scaledValue(c.name, c.level);
+      // Damage skills: level bonus, Destiny % and Skill Damage % go into one sum.
+      // Other skills: level scaling only.
+      const value = isDamage(sc) ? spellValueOf(c, after.skillDamage) : scaledValue(c.name, c.level);
       const entries = buffEntries(c);
       const cooldown = sc.cd / (1 + after.cooldown);
       // Buff duration: the longest timed buff, else the skill's own duration (damage over time).
@@ -565,7 +567,7 @@ export default function DamageCalculator() {
           <div className="calc-card">
             <h2>Companion Skill Damage</h2>
             <p className="calc-hint">
-              Spell value = base x (1 + (level bonus % + Destiny %) / 100).
+              Spell value = base x (1 + (level bonus % + Destiny % + Skill Damage %) / 100).
               Hit = your Damage (after buffs) x spell value / 100 x (1 - enemy defense cut).
               Damage-over-time skills count their full duration. Turn a buff on to apply it to your stats
               and to the enemy.
