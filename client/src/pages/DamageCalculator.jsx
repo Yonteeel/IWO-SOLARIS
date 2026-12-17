@@ -9,6 +9,7 @@ import { formatNumber, parseNumber } from "../util/divineMountainCalc.js";
 const MAX_COMPANIONS = 8;
 const TIERS = ["Mythic", "Legendary", "Epic", "Rare"];
 const DESTINY_LEVELS = [0, 1, 2, 3, 4, 5];
+const DEF_DEBUFF_CAP = 0.5; // enemy defense reduction caps at -50%
 
 // [key, label, default, kind]  kind: "pct" accepts 10 or 10%
 const STATS = [
@@ -56,6 +57,10 @@ const UNITS = {
   block: { label: "damage block", buff: true },
   maxHp: { label: "max health", buff: true },
   buffDuration: { label: "buff duration", buff: true },
+  // Clarissa D3, Mori D3 etc: lowers the enemy's defense (capped at -50%)
+  enemyDef: { label: "enemy defense reduction", buff: true },
+  // Destiny % that goes into the spell value sum (Clarissa D2 = +25). Never a toggled buff.
+  spellValue: { label: "spell value" },
 };
 
 // ---------- helpers ----------
@@ -77,6 +82,7 @@ const clampLevel = (v) => Math.min(MAX_LEVEL, Math.max(1, Math.floor(Number(v)) 
 
 const fmtValue = (unit, v) => {
   const u = UNITS[unit];
+  if (!u) return `${formatNumber(v, 1)}% ${unit}`;
   return `${formatNumber(v, 1)}${u.flat ? "" : "%"} ${u.label}`;
 };
 
@@ -95,6 +101,7 @@ const fmtStat = (kind, v) =>
 const roster = characters.filter((c) => scalingByName[c.name]);
 const charByName = Object.fromEntries(roster.map((c) => [c.name, c]));
 
+// base x (1 + level bonus / 100)
 const scaledValue = (name, level) => skillValue(scalingByName[name], clampLevel(level));
 const isDamage = (s) => s.unit === "dmg" || s.unit === "dmgPerSec";
 
@@ -106,17 +113,33 @@ const destinyText = (name, destiny) => {
 
 // Everything one companion's toggle switches on: the main buff (grows with level) plus the
 // effects from her destiny (flat, never scaled by level). value is in percent.
+// "spellValue" effects are not buffs: they feed the spell value sum (see spellValueOf).
 function buffEntries(c) {
   const sc = scalingByName[c.name];
   const entries = [];
-  if (UNITS[sc.unit].buff) {
+  if (UNITS[sc.unit]?.buff) {
     entries.push({ unit: sc.unit, value: scaledValue(c.name, c.level), dur: sc.dur });
   }
   for (const e of destinyEffectsAt(c.name, c.destiny)) {
+    if (e.stat === "spellValue") continue;
     entries.push({ unit: e.stat, value: e.value, dur: e.dur });
   }
   return entries;
 }
+
+// Destiny % that goes into the spell value sum (Clarissa D2 = +25). Always on, not toggled.
+const destinySpellPct = (c) =>
+  destinyEffectsAt(c.name, c.destiny)
+    .filter((e) => e.stat === "spellValue")
+    .reduce((t, e) => t + e.value, 0);
+
+// spell value = base x (1 + (level bonus % + Destiny %) / 100)
+// scaledValue already equals base x (1 + level bonus / 100), so add base x Destiny / 100.
+// Level bonus and Destiny add into ONE sum and multiply once.
+const spellValueOf = (c) => {
+  const sc = scalingByName[c.name];
+  return scaledValue(c.name, c.level) + (sc.base * destinySpellPct(c)) / 100;
+};
 
 // Toggled-on buffs, as { unit, v } with v as a fraction (25% -> 0.25).
 const activeBuffs = (comps) =>
@@ -127,7 +150,8 @@ const activeBuffs = (comps) =>
 
 // Your stats with the toggled buffs applied.
 // % attack / defense / attack speed / max health multiply the stat; chances and crit damage add points.
-// "enemyAtk" debuffs the enemy and "buffDuration" feeds the duration buff, so neither changes your stats.
+// "enemyAtk" / "enemyDef" debuff the enemy and "buffDuration" feeds the duration buff,
+// so none of these change your stats.
 function applyBuffs(base, buffs) {
   const sum = (unit) => buffs.filter((b) => b.unit === unit).reduce((t, b) => t + b.v, 0);
   return {
@@ -259,6 +283,7 @@ export default function DamageCalculator() {
   const [comps, setComps] = useState([]);
   const [stats, setStats] = useState(Object.fromEntries(STATS.map(([k, , d]) => [k, d])));
   const [durationBonus, setDurationBonus] = useState("20%");
+  const [enemyCut, setEnemyCut] = useState("0%");
   const [picking, setPicking] = useState(false);
   const companionRef = useRef(null);
 
@@ -300,7 +325,7 @@ export default function DamageCalculator() {
 
   const available = roster.filter((c) => !comps.some((x) => x.name === c.name));
 
-  const { rows, base, after, destinyDuration } = useMemo(() => {
+  const { rows, base, after, destinyDuration, defDebuff, defenseCut } = useMemo(() => {
     const base = parseStats(stats);
     const buffs = activeBuffs(comps);
     const after = applyBuffs(base, buffs);
@@ -310,9 +335,17 @@ export default function DamageCalculator() {
       .reduce((t, b) => t + b.v, 0);
     const bonus = parseBonus(durationBonus) + destinyDuration;
 
+    // Enemy defense debuffs (Clarissa D3: -25%, cap -50%) shrink the enemy's defense cut.
+    const defDebuff = Math.min(
+      DEF_DEBUFF_CAP,
+      buffs.filter((b) => b.unit === "enemyDef").reduce((t, b) => t + b.v, 0)
+    );
+    const defenseCut = Math.max(0, Math.min(1, pct(enemyCut))) * (1 - defDebuff);
+
     const rows = comps.map((c) => {
       const sc = scalingByName[c.name];
-      const value = scaledValue(c.name, c.level);
+      // Damage skills: level bonus and Destiny % go into one sum. Others: level scaling only.
+      const value = isDamage(sc) ? spellValueOf(c) : scaledValue(c.name, c.level);
       const entries = buffEntries(c);
       const cooldown = sc.cd / (1 + after.cooldown);
       // Buff duration: the longest timed buff, else the skill's own duration (damage over time).
@@ -321,11 +354,13 @@ export default function DamageCalculator() {
       const uptime = duration == null ? null : Math.min(1, duration / cooldown);
       const buffedDuration = duration == null ? null : duration * (1 + bonus);
 
-      // Skill damage = attack x base value x (1 + level bonus). "value" already holds
-      // base x (1 + level bonus) as a percent, so divide by 100. Damage-per-second
-      // skills deal that every second for their full duration.
+      // hit = hero Damage x spell value / 100 x (1 - defense cut)
+      // Damage-per-second skills deal that every second for their full duration.
       const damage = isDamage(sc)
-        ? after.damage * (value / 100) * (sc.unit === "dmgPerSec" ? sc.dur ?? 1 : 1)
+        ? after.damage *
+          (value / 100) *
+          (1 - defenseCut) *
+          (sc.unit === "dmgPerSec" ? sc.dur ?? 1 : 1)
         : null;
 
       return {
@@ -344,8 +379,8 @@ export default function DamageCalculator() {
       };
     });
 
-    return { rows, base, after, destinyDuration };
-  }, [stats, comps, durationBonus]);
+    return { rows, base, after, destinyDuration, defDebuff, defenseCut };
+  }, [stats, comps, durationBonus, enemyCut]);
 
   return (
     <div className="page page-xl">
@@ -530,9 +565,18 @@ export default function DamageCalculator() {
           <div className="calc-card">
             <h2>Companion Skill Damage</h2>
             <p className="calc-hint">
-              Damage = your attack (Damage stat after buffs) x the skill value at the companion's level.
-              Damage-over-time skills count their full duration. Turn a buff on to apply it to your stats.
+              Spell value = base x (1 + (level bonus % + Destiny %) / 100).
+              Hit = your Damage (after buffs) x spell value / 100 x (1 - enemy defense cut).
+              Damage-over-time skills count their full duration. Turn a buff on to apply it to your stats
+              and to the enemy.
             </p>
+            <Field label="Enemy defense cut (%)" value={enemyCut} onChange={setEnemyCut} />
+            {defDebuff > 0 && (
+              <p className="calc-hint">
+                Enemy defense debuff -{fmtPct(defDebuff)}
+                {defDebuff >= DEF_DEBUFF_CAP ? " (cap)" : ""}: effective defense cut is {fmtPct(defenseCut)}.
+              </p>
+            )}
             <SkillDamageTable rows={rows} onToggle={toggleBuff} />
           </div>
 
