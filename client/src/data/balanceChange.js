@@ -323,4 +323,18 @@ export const balanceChange = [
       ]),
     ],
   },
+  {
+    id: "2026-12-17",
+    date: "December 17, 2026",
+    sections: [
+      section("Fixes & Improvements", [
+        "Damage over time can now critically hit, based on your Skill Crit Chance.",
+        "Steam purchases: fixed an issue where rewards were not delivered after some real-money purchases.",
+        "Dungeon keys: fixed a display issue when purchasing a large number of keys.",
+        "Equipment rarities: fixed how the new equipment rarities appear in player profiles.",
+        "Building balance: fixed the previous update’s rebalance not applying to every building or every player. The updated balance now applies to all buildings for all players.",
+        "Thank you for reporting issues and sharing your feedback. Enjoy the snow!",
+      ]),
+    ],
+  },
 ];
