@@ -70,6 +70,8 @@ export const schedule = [
       { date: "Nov 19 - 24", start: "2026-11-19", character: "Moneta", artifact: "Mirror of Fates" },
       { date: "Nov 26 - Dec 1", start: "2026-11-26", character: "Lady Kasumi", artifact: "Spark Of Divinity" },
       { date: "Dec 3 - Dec 9", start: "2026-12-03", character: "Lativia Lifiel", artifact: "Compass" },
+      { date: "Dec 10 - Dec 15", start: "2026-12-10", character: "Adora", artifact: "Mystic Pipe" },
+      { date: "Dec 17 - 22", start: "2026-12-17", character: "Mary Hell", artifact: "Christmas Gift" },
     ],
   },
   {
