@@ -70,6 +70,13 @@ export const characters = [
     null,
     "15% Skill Crit Chance for 8s\n35% Skill Crit Damage for 8s"),
 
+  mythic("Mary Hell", "Darkness", "Adventure", "I'll Take It!", "20s",
+  "Health cost: 80% max HP\nAtk +25% for 10s\nAtkSpeed +20% for 10s",
+  null, null,
+  "Health cost: 80% max HP\nAtk +25% for 10s\nAtkSpeed +25% for 10s",
+  null,
+  "Health cost: 80% max HP\nAtk +25% for 10s\nAtkSpeed +30% for 10s"),
+
   mythic("Josephine", "Magic", "Finance", "Golden Rain", "25s",
     "1200% AOE damage\n15% Atk for 10s",
     "Def", null,
