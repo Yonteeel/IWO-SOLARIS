@@ -1,5 +1,6 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import ThemeToggle from "./ThemeToggle.jsx";
 
 export default function Navbar() {
   const { user, loading, logout } = useAuth();
@@ -25,6 +26,7 @@ export default function Navbar() {
             <Link to="/signup" className="btn btn-solid btn-small">Sign up</Link>
           </>
         )}
+        <ThemeToggle />
       </nav>
     </header>
   );

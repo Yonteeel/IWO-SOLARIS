@@ -2699,3 +2699,91 @@ button.btn { cursor: pointer; font: inherit; font-weight: 700; }
   font-weight: 500;
   pointer-events: none;
 }
+
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.3rem;
+  height: 2.3rem;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.theme-toggle:hover { border-color: var(--ink); }
+
+:root[data-theme="dark"] {
+  --paper: #0f1728;
+  --ink: #e8edf7;
+  --muted: #9eabc4;
+  --line: #2e3b57;
+  --surface: #172238;
+  --tint: color-mix(in srgb, var(--sun) 12%, var(--surface));
+  --on-sun: #12203a;
+  color-scheme: dark;
+
+  /* white panels and fields */
+  .auth-form input, .level-list, .tier-filter select, .table-container,
+  .char-search input, .char-tile .char-img, .char-tile .char-fallback,
+  .calc-card, .calc-field input, .calc-field select, .cg-toc a, .cg-build,
+  .rank-add-input, .rank-board, .rank-col-input:hover, .rank-col-input:focus,
+  .rank-tile[aria-pressed="true"], .guide-path li, .dmg-table-wrap,
+  .dmg-table td input:not([type="checkbox"]), .dmg-table td select,
+  .dmg-picker, .dmg-picker-item, .dmg-add { background-color: var(--surface); }
+
+  /* text that sits on yellow stays dark */
+  .auth-side, .btn-solid:hover, .tag-new, .pill-yes, .char .char-fallback,
+  .rank-fallback, .cg-lv, .cg-priority li:first-child .cg-chip,
+  .rank-dupe:hover, .rank-label-input, .rank-row-delete { color: var(--on-sun); }
+  .rank-label-input:focus { background: #fff; }
+
+  /* home: dim the sun so the title stays readable */
+  .sun { background: #6b4d0f; }
+
+  /* tables */
+  .table-container tbody tr { --row-bg: var(--surface); }
+  .table-container tbody tr:nth-child(even) { --row-bg: #1c2943; }
+  .table-container tbody tr:hover { --row-bg: #3a3420; }
+  .table-container tbody tr[data-tier="Timeless"] { --tier-color: #5a6780; }
+  .dmg-table thead th { background: #1f2c47; }
+  .character-page { color: var(--ink); }
+
+  /* yellow and blue tinted boxes */
+  .calc-results, .guide-stats, .guide-path li:last-child, .cg-note,
+  .guide-badge, .rank-drop.is-over, .rank-pool.is-over,
+  .dmg-picker-item:hover, .dmg-add:hover:not(:disabled) { background-color: var(--tint); }
+  .dmg-shell { --dmg-info-bg: #1d2b4a; --dmg-info-line: #34486f; }
+  .dmg-shell .calc-results, .dmg-shell .calc-result { background: var(--dmg-info-bg); }
+
+  /* warnings, errors, buffs */
+  .guide-callout { background: #1e2942; }
+  .guide-callout-warn { background: #3a2418; }
+  .form-error { background: #3b1a1c; color: #ffb4ab; }
+  .dmg-table td.dmg-buffed { background: #173527; color: #7ee2a8; }
+
+  /* toggles */
+  .calc-toggle, .dm-calc .calc-toggle { background: var(--paper); }
+  .calc-toggle input:checked + span { background: #2b3a5c; }
+  .dmg-add[aria-expanded="true"] { background: var(--ink); color: var(--paper); }
+  .rank-switch { background: #46536f; }
+  .rank-toggle input:checked + .rank-switch::after { background: var(--paper); }
+  .rank-dupe { background: var(--surface); }
+  .rank-dupe:hover { background: var(--sun); }
+  .rank-tile:hover { background: rgba(255, 255, 255, 0.06); }
+
+  /* Divine Mountain restyle */
+  .dm-calc {
+    --dm-tint: color-mix(in srgb, var(--sun) 12%, var(--surface));
+    --dm-input-line: #3b4a6b;
+  }
+  .dm-calc .calc-card { border-color: var(--line); }
+  .dm-calc .calc-card-lg {
+    border-color: color-mix(in srgb, var(--sun) 55%, var(--line));
+    background: linear-gradient(180deg, var(--tint) 0, var(--surface) 9rem);
+  }
+  .dm-calc .calc-field select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23e8edf7' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  }
+}
