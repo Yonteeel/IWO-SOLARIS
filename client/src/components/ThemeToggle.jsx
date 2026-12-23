@@ -1,5 +1,4 @@
 import { useState } from "react";
-import "./theme-dark.css";
 
 const KEY = "theme";
 
