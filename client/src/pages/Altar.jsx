@@ -103,7 +103,7 @@ export default function Altar() {
                 <tbody>
                   {runeUpgradeData.map((item) => (
                     <tr key={item.level}>
-                      <td>{item.level} → {item.nextLevel}</td>
+                      <td>{item.level}</td>
                       <td>{item.runes.toLocaleString()}</td>
                       <td>{item.totalRunes.toLocaleString()}</td>
                       {RARITIES.map((r) => {
