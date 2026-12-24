@@ -65,9 +65,11 @@ export default function Altar() {
                 </td>
                 <td>{item.runes.toLocaleString()}</td>
                 <td>{item.totalRunes.toLocaleString()}</td>
-                {RARITIES.map((r) => (
-                  <td key={r.key}>{formatOdd(item.odds[r.key])}</td>
-                ))}
+{RARITIES.map((r) => (
+  <td key={r.key} className={item.odds[r.key] > 0 ? undefined : "altar-none"}>
+    {formatOdd(item.odds[r.key])}
+  </td>
+))}
               </tr>
             ))}
           </tbody>
