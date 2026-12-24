@@ -37,7 +37,7 @@ const pages = {
   "class-guide/necromancer-guide" : <NecromancerGuide/>,
   "other/character-ranker" : <CharacterRanker/>,
   "resources/expedition-anvil-resources" : <ExpeditionAnvil/>,
-  "resources/altar" : <Altar/>,
+  "resources/astra-arena-altar" : <Altar/>,
 
 };
 
