@@ -337,4 +337,29 @@ export const balanceChange = [
       ]),
     ],
   },
+  {
+    id: "2026-12-22",
+    date: "December 22, 2026",
+    sections: [
+      section("Rebirth Bonuses Restored!", [
+        "We fixed an issue that prevented Rebirth bonuses from working properly. Each Rebirth now correctly applies its multiplier to your hero’s base HP, Damage and Defense.",
+        "Expect a substantial increase in your hero’s stats, especially if you have already completed many Rebirths!",
+      ]),
+      section("Morganna Joins Divine Summon", [
+        "A new Mythic heroine, Morganna, is now available through Divine Summon! Morganna believes Divitaya chose the wrong Apostle. She envies how easily he gained everything she had been striving for over the years. Convinced she could do better, she offers him dubious deals, occasionally helps him, and always takes her share. She smiles at his victories and smiles even wider at his failures.",
+      ]),
+      section("Guild Blacksmith: Tempering Ward", [
+        "A new resource is available at the Guild Blacksmith. Using a Tempering Ward protects your current tempering level if an attempt fails.",
+      ]),
+      section("Balance Changes", [
+        "Damage Block Chance is now capped at 80%.",
+        "Farm — Alraune: Fixed a bug that granted the level 100 bonus at level 18. Her bonuses now correctly correspond to her actual upgrade level, reducing the unintended boost.",
+        "Tavern: Fixed an issue where bonuses granted by dishes were not applied. They now work as intended.",
+      ]),
+      section("Other Fixes & Improvements", [
+        "Optimized the Android app.",
+        "Fixed an issue where pets could get stuck inside buildings.",
+      ]),
+    ],
+  },
 ];
