@@ -25,7 +25,7 @@ export default function Altar() {
   const formatOdd = (value) => (value > 0 ? `${value.toFixed(2)}%` : "—");
 
   return (
-    <section className="page">
+    <section className="page altar">
       <h1>Altar</h1>
 
       <div className="tier-filter">
