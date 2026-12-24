@@ -30,7 +30,7 @@ export default function Altar() {
 
   return (
     <section className="page altar">
-      <h1>Altar</h1>
+      <h1>Astral Arena Altar</h1>
 
       <div className="chips" role="group" aria-label="Choose tables">
         {VIEWS.map((v) => (
