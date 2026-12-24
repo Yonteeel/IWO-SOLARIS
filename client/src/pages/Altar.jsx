@@ -21,7 +21,7 @@ const CHARACTER_RARITIES = RARITIES.filter((r) =>
 
 const VIEWS = [
   { key: "characters", label: "Character odds" },
-  { key: "upgrades", label: "Upgrade cost" },
+  { key: "upgrades", label: "Item odds" },
   { key: "both", label: "Both" },
 ];
 
