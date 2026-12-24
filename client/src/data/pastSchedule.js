@@ -72,6 +72,7 @@ export const schedule = [
       { date: "Dec 3 - Dec 9", start: "2026-12-03", character: "Lativia Lifiel", artifact: "Feather Of Truth" },
       { date: "Dec 10 - Dec 15", start: "2026-12-10", character: "Adora", artifact: "Mystic Pipe" },
       { date: "Dec 17 - 22", start: "2026-12-17", character: "Mary Hell", artifact: "Christmas Gift" },
+      { date: "Dec 24 - 29", start: "2026-12-24", character: "Uzura", artifact: "Wing of Dawn" },
     ],
   },
   {
