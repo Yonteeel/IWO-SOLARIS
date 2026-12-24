@@ -20,6 +20,7 @@ import NecromancerGuide from "./pages/NecromancerGuide.jsx";
 import CharacterRanker from "./pages/CharacterRanker.jsx";
 import DamageCalculator from "./pages/DamageCalculator.jsx";
 import ExpeditionAnvil from "./pages/ExpeditionAnvil.jsx";
+import Altar from "./pages/Altar.jsx";
 
 
 // Pages that have real content. Everything else shows a placeholder.
@@ -36,6 +37,8 @@ const pages = {
   "class-guide/necromancer-guide" : <NecromancerGuide/>,
   "other/character-ranker" : <CharacterRanker/>,
   "resources/expedition-anvil-resources" : <ExpeditionAnvil/>,
+  "resources/altar" : <Altar/>,
+
 };
 
 function Protected({ children }) {
