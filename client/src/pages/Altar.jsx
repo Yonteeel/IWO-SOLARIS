@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { runeUpgradeData } from "../data/astraArenaAlter";
+import { altarLevelOdds } from "../data/astraarenagirlater";
+import "./Altar.css";
 
 const RARITIES = [
   { key: "poor", label: "Poor quality" },
@@ -14,15 +16,23 @@ const RARITIES = [
   { key: "eternal", label: "Eternal" },
 ];
 
+const CHARACTER_RARITIES = RARITIES.filter((r) =>
+  ["rare", "epic", "legendary", "mythic"].includes(r.key)
+);
+
 export default function Altar() {
   const [selectedLevel, setSelectedLevel] = useState("All");
+  const showAll = selectedLevel === "All";
+  const level = Number(selectedLevel);
 
-  const data =
-    selectedLevel === "All"
-      ? runeUpgradeData
-      : runeUpgradeData.filter((item) => item.level === Number(selectedLevel));
+  const upgrades = showAll
+    ? runeUpgradeData
+    : runeUpgradeData.filter((item) => item.level === level);
 
-  const formatOdd = (value) => (value > 0 ? `${value.toFixed(2)}%` : "—");
+  // For one upgrade, show the level before and after so you can compare
+  const characterRows = showAll
+    ? altarLevelOdds
+    : altarLevelOdds.filter((item) => item.level === level || item.level === level + 1);
 
   return (
     <section className="page altar">
@@ -44,6 +54,40 @@ export default function Altar() {
         </select>
       </div>
 
+      <h2>Character odds</h2>
+      <div className="table-container altar-characters">
+        <table>
+          <thead>
+            <tr>
+              <th>Altar Level</th>
+              {CHARACTER_RARITIES.map((r) => (
+                <th key={r.key} className={`r-${r.key}`}>{r.label}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {characterRows.map((item) => (
+              <tr key={item.level}>
+                <td>{item.level}</td>
+                {CHARACTER_RARITIES.map((r) => {
+                  const value = item.odds[r.key];
+                  return (
+                    <td
+                      key={r.key}
+                      className={`r-${r.key}${value > 0 ? "" : " altar-none"}`}
+                      style={{ "--pct": `${value}%` }}
+                    >
+                      {value > 0 ? `${value}%` : "—"}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Upgrade costs and item odds</h2>
       <div className="table-container">
         <table>
           <thead>
@@ -52,24 +96,24 @@ export default function Altar() {
               <th>Runes</th>
               <th>Total Runes</th>
               {RARITIES.map((r) => (
-                <th key={r.key}>{r.label}</th>
+                <th key={r.key} className={`r-${r.key}`}>{r.label}</th>
               ))}
             </tr>
           </thead>
-
           <tbody>
-            {data.map((item) => (
+            {upgrades.map((item) => (
               <tr key={item.level}>
-                <td>
-                  {item.level} → {item.nextLevel}
-                </td>
+                <td>{item.level} → {item.nextLevel}</td>
                 <td>{item.runes.toLocaleString()}</td>
                 <td>{item.totalRunes.toLocaleString()}</td>
-{RARITIES.map((r) => (
-  <td key={r.key} className={item.odds[r.key] > 0 ? undefined : "altar-none"}>
-    {formatOdd(item.odds[r.key])}
-  </td>
-))}
+                {RARITIES.map((r) => {
+                  const value = item.odds[r.key];
+                  return (
+                    <td key={r.key} className={`r-${r.key}${value > 0 ? "" : " altar-none"}`}>
+                      {value > 0 ? `${value.toFixed(2)}%` : "—"}
+                    </td>
+                  );
+                })}
               </tr>
             ))}
           </tbody>
