@@ -117,29 +117,6 @@ export default function AstralArenaGuide() {
         attempts to push as far as possible.
       </p>
 
-      <h2>Companion Guide</h2>
-      <img
-        src="/assets/loadout.png"
-        alt="Astral Arena companion loadout"
-      />
-
-      <p>
-        In Astral Arena, you are given 8 companion slots. A general
-        recommended setup is:
-      </p>
-
-      <ul>
-        <li><strong>C:</strong> Class Ability</li>
-        <li><strong>Slot 1:</strong> Buff/Debuff Ability</li>
-        <li><strong>Slot 2:</strong> Crowd Control/Heal Ability</li>
-        <li><strong>Slot 3:</strong> Flexible Slot</li>
-        <li><strong>Slot 4:</strong> AoE Damage Ability</li>
-        <li><strong>Slot 5:</strong> AoE Damage Ability</li>
-        <li><strong>Slot 6:</strong> AoE Damage Ability</li>
-        <li><strong>Slot 7:</strong> AoE Damage Ability</li>
-        <li><strong>Slot 8:</strong> Single Target Ability</li>
-      </ul>
-
       <h2>Meta Builds</h2>
       <p>
         There are currently two main meta builds in Astral Arena:
