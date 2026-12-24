@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { runeUpgradeData } from "../data/astraArenaAlter";
-import { altarLevelOdds } from "../data/astralArenaGirlAlter";
+import { altarLevelOdds } from "../data/astraarenagirlater";
+import "./Altar.css";
 
 const RARITIES = [
   { key: "poor", label: "Poor quality" },
@@ -19,104 +20,108 @@ const CHARACTER_RARITIES = RARITIES.filter((r) =>
   ["rare", "epic", "legendary", "mythic"].includes(r.key)
 );
 
+const VIEWS = [
+  { key: "characters", label: "Character odds" },
+  { key: "upgrades", label: "Upgrade cost" },
+  { key: "both", label: "Both" },
+];
+
 export default function Altar() {
-  const [selectedLevel, setSelectedLevel] = useState("All");
-  const showAll = selectedLevel === "All";
-  const level = Number(selectedLevel);
-
-  const upgrades = showAll
-    ? runeUpgradeData
-    : runeUpgradeData.filter((item) => item.level === level);
-
-  // For one upgrade, show the level before and after so you can compare
-  const characterRows = showAll
-    ? altarLevelOdds
-    : altarLevelOdds.filter((item) => item.level === level || item.level === level + 1);
+  const [view, setView] = useState("both");
 
   return (
     <section className="page altar">
       <h1>Altar</h1>
 
-      <div className="tier-filter">
-        <label htmlFor="level-filter">Upgrade: </label>
-        <select
-          id="level-filter"
-          value={selectedLevel}
-          onChange={(e) => setSelectedLevel(e.target.value)}
-        >
-          <option value="All">All</option>
-          {runeUpgradeData.map((item) => (
-            <option key={item.level} value={item.level}>
-              {item.level} → {item.nextLevel}
-            </option>
-          ))}
-        </select>
+      <div className="chips" role="group" aria-label="Choose tables">
+        {VIEWS.map((v) => (
+          <button
+            key={v.key}
+            type="button"
+            className="chip"
+            aria-pressed={view === v.key}
+            onClick={() => setView(v.key)}
+          >
+            {v.label}
+          </button>
+        ))}
       </div>
 
-      <h2>Character odds</h2>
-      <div className="table-container altar-characters">
-        <table>
-          <thead>
-            <tr>
-              <th>Altar Level</th>
-              {CHARACTER_RARITIES.map((r) => (
-                <th key={r.key} className={`r-${r.key}`}>{r.label}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {characterRows.map((item) => (
-              <tr key={item.level}>
-                <td>{item.level}</td>
-                {CHARACTER_RARITIES.map((r) => {
-                  const value = item.odds[r.key];
-                  return (
-                    <td
-                      key={r.key}
-                      className={`r-${r.key}${value > 0 ? "" : " altar-none"}`}
-                      style={{ "--pct": `${value}%` }}
-                    >
-                      {value > 0 ? `${value}%` : "—"}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <div className={view === "both" ? "altar-panels altar-split" : "altar-panels"}>
+        {view !== "upgrades" && (
+          <div>
+            <h2>Character odds</h2>
+            <div className="table-container altar-characters">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Altar Level</th>
+                    {CHARACTER_RARITIES.map((r) => (
+                      <th key={r.key} className={`r-${r.key}`}>{r.label}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {altarLevelOdds.map((item) => (
+                    <tr key={item.level}>
+                      <td>{item.level}</td>
+                      {CHARACTER_RARITIES.map((r) => {
+                        const value = item.odds[r.key];
+                        return (
+                          <td
+                            key={r.key}
+                            className={`r-${r.key}${value > 0 ? "" : " altar-none"}`}
+                            style={{ "--pct": `${value}%` }}
+                          >
+                            {value > 0 ? `${value}%` : "—"}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-      <h2>Upgrade costs and item odds</h2>
-      <div className="table-container">
-        <table>
-          <thead>
-            <tr>
-              <th>Upgrade</th>
-              <th>Runes</th>
-              <th>Total Runes</th>
-              {RARITIES.map((r) => (
-                <th key={r.key} className={`r-${r.key}`}>{r.label}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {upgrades.map((item) => (
-              <tr key={item.level}>
-                <td>{item.level} → {item.nextLevel}</td>
-                <td>{item.runes.toLocaleString()}</td>
-                <td>{item.totalRunes.toLocaleString()}</td>
-                {RARITIES.map((r) => {
-                  const value = item.odds[r.key];
-                  return (
-                    <td key={r.key} className={`r-${r.key}${value > 0 ? "" : " altar-none"}`}>
-                      {value > 0 ? `${value.toFixed(2)}%` : "—"}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+          </div>
+        )}
+
+        {view !== "characters" && (
+          <div>
+            <h2>Upgrade costs and item odds</h2>
+            <div className="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Upgrade</th>
+                    <th>Runes</th>
+                    <th>Total Runes</th>
+                    {RARITIES.map((r) => (
+                      <th key={r.key} className={`r-${r.key}`}>{r.label}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {runeUpgradeData.map((item) => (
+                    <tr key={item.level}>
+                      <td>{item.level} → {item.nextLevel}</td>
+                      <td>{item.runes.toLocaleString()}</td>
+                      <td>{item.totalRunes.toLocaleString()}</td>
+                      {RARITIES.map((r) => {
+                        const value = item.odds[r.key];
+                        return (
+                          <td key={r.key} className={`r-${r.key}${value > 0 ? "" : " altar-none"}`}>
+                            {value > 0 ? `${value.toFixed(2)}%` : "—"}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

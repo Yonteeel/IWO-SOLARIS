@@ -2787,6 +2787,8 @@ button.btn { cursor: pointer; font: inherit; font-weight: 700; }
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23e8edf7' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   }
 }
+
+
 .page.altar { max-width: 1320px; margin-block: 2.5rem; }
 
 .page.altar h1::after {
@@ -2869,4 +2871,16 @@ button.btn { cursor: pointer; font: inherit; font-weight: 700; }
 }
 .page.altar .altar-characters td[class]:hover {
   background-color: color-mix(in srgb, var(--rarity) 35%, var(--row-bg));
+}
+
+/* table toggle and side-by-side view */
+.page.altar .chips { margin: 1rem 0 0; }
+.page.altar .altar-panels { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 1.5rem; }
+.page.altar:has(.altar-split) { max-width: none; }
+
+@media (min-width: 1000px) {
+  .page.altar .altar-split { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .page.altar .altar-split .altar-characters table { min-width: 0; }
+  .page.altar .altar-split .altar-characters th,
+  .page.altar .altar-split .altar-characters td { padding-inline: 0.35rem; }
 }
