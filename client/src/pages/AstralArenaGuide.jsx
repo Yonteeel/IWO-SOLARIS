@@ -1,7 +1,7 @@
 
 export default function AstralArenaGuide() {
   return (
-    <section className="page">
+    <section className="page arena">
       <h1>Astral Arena</h1>
 
       <p>
