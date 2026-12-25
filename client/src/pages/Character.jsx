@@ -15,6 +15,26 @@ function parseCooldownSeconds(cd) {
   return match ? parseFloat(match[1]) : null;
 }
 
+function stripEffectTags(value) {
+  if (!value) return null;
+
+  const cleaned = String(value)
+    // Remove parenthetical tags containing durations or targets like "(hero; 10 s)", "(AOE; 5 s)", "(enemy; 7 s)", "(hero, 10 s)"
+    .replace(
+      /\s*\((?:[^)]*?\b(?:hero|enemy|aoe)\b[^)]*|\d+(?:\.\d+)?\s*s(?:\s*,\s*\d+(?:\.\d+)?\s*s)?)\)/gi,
+      ""
+    )
+    // Remove trailing "for X s" / "for Xs" phrasing
+    .replace(/\s+for\s+\d+(?:\.\d+)?\s*s\.?/gi, "")
+    // Clean up extra spaces per line
+    .split("\n")
+    .map((line) => line.replace(/[ \t]{2,}/g, " ").trim())
+    .join("\n")
+    .trim();
+
+  return cleaned || null;
+}
+
 function getEffectSummary(character) {
   const texts = [
     character.d0,
@@ -101,6 +121,14 @@ export default function Character() {
           <tbody>
             {sortedCharacters.map((character) => {
               const { type, uptime } = getEffectSummary(character);
+              const dCells = [
+                character.d0,
+                character.d1,
+                character.d2,
+                character.d3,
+                character.d4,
+                character.d5,
+              ].map((cell) => stripEffectTags(cell) ?? "—");
 
               return (
                 <tr key={character.name}>
@@ -157,12 +185,9 @@ export default function Character() {
                   </td>
 
                   {/* Character Upgrades (D0 = base value) */}
-                  <td>{character.d0 ?? "—"}</td>
-                  <td>{character.d1 ?? "—"}</td>
-                  <td>{character.d2 ?? "—"}</td>
-                  <td>{character.d3 ?? "—"}</td>
-                  <td>{character.d4 ?? "—"}</td>
-                  <td>{character.d5 ?? "—"}</td>
+                  {dCells.map((val, idx) => (
+                    <td key={idx}>{val}</td>
+                  ))}
                 </tr>
               );
             })}
