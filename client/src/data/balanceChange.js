@@ -362,4 +362,27 @@ export const balanceChange = [
       ]),
     ],
   },
+  {
+    id: "2026-12-25",
+    date: "December 25, 2026",
+    sections: [
+      section("Rush Events: Lobby Registration", [
+        "The first player to join creates a lobby and starts a 5-minute registration window. Each lobby holds up to 10 players.",
+        "When the timer ends, registration closes and all registered players start together, even if the lobby has fewer than 10 players. Late entries are closed once the run starts.",
+      ]),
+      section("Additional Notes from Wednesday’s Update", [
+        "Roulette: Drop rates are now visible in the roulette interface.",
+        "Guild Boss: Wednesday’s update enabled Wings of Dawn against the Guild Boss. See the current artifact issue below.",
+        "Guild Blacksmith: Wednesday’s rebalance is being reverted in Friday’s patch.",
+      ]),
+      section("New Subscription & Legendary Heroine Shards", [
+        "Added a new subscription. Legendary Heroine Shards are available through the subscription and as rewards.",
+        "Exchange 100 shards at Divitaya’s Temple to choose one of five Legendary heroines.",
+      ]),
+      section("Bug Fixes", [
+        "Fixed an issue with canceling bundle purchases.",
+        "Fixed an issue that affected some players when a second PvE event started while another was still running.",
+      ]),
+    ],
+  },
 ];
