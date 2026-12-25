@@ -1,5 +1,6 @@
 import { useState } from "react";
-import relics from "../data/relics.js";
+import relics from "../data/relics";
+import "./Artifact.css";
 
 const RARITIES = [
   { key: "Poor Quality", color: "#6b7280" },
@@ -13,6 +14,19 @@ const RARITIES = [
   { key: "Divine", color: "#1bb5c8" },
   { key: "Eternal", color: "#d6409f" },
 ];
+
+// The stat each artifact's number changes
+const STATS = {
+  "Compass of Haste": "Attack Speed",
+  "Feather of Truth": "Max HP Restored",
+  "Hero's Goblet": "Bonus Crit Damage",
+  "Horn of Overflow": "Radius",
+  "Mirror of Fates": "Skill Refresh Chance",
+  "Mystic Pipe": "Damage to Attacker",
+  "Spark of Divinity": "Splash Damage",
+  "Wings of Dawn": "Current HP Damage",
+  "Christmas Gift": "Max HP to Attack Damage",
+};
 
 export default function Artifact() {
   const [rarity, setRarity] = useState("Poor Quality");
@@ -42,7 +56,6 @@ export default function Artifact() {
         {Object.entries(relics).map(([name, tiers]) => {
           const relic = tiers[rarity];
           if (!relic) return null;
-          const radius = relic.unit === "radius";
 
           return (
             <li key={name} className="artifacts-card">
@@ -50,7 +63,8 @@ export default function Artifact() {
               <h2>{name}</h2>
               <p className="artifacts-value">
                 {relic.value}
-                <small>{radius ? " radius" : relic.unit}</small>
+                {relic.unit === "%" && "%"}
+                <small> {STATS[name]}</small>
               </p>
               <p>{relic.description}</p>
             </li>
