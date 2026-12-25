@@ -9,6 +9,65 @@ const TIER_ORDER = {
   Rare: 4,
 };
 
+function parseCooldownSeconds(cd) {
+  if (!cd) return null;
+  const match = String(cd).match(/([\d.]+)\s*s/i);
+  return match ? parseFloat(match[1]) : null;
+}
+
+function getEffectSummary(character) {
+  const texts = [
+    character.d0,
+    character.d1,
+    character.d2,
+    character.d3,
+    character.d4,
+    character.d5,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const lower = texts.toLowerCase();
+
+  // Detect debuff signals: negative modifiers on enemies/AOE, damage taken increases, freeze/slow
+  const hasDebuff =
+    /(?:defense|attack|movement|attack speed)\s*bonus:\s*-\d+/i.test(texts) ||
+    /damage dealt:\s*-\d+/i.test(texts) ||
+    /damage taken:\s*\+\d+/i.test(texts) ||
+    /freeze/i.test(lower);
+
+  // Detect buff signals: heals, shields, revives, positive bonuses/casts
+  const hasBuff =
+    /\b(?:heal|magic shield|healing|revive|summons)\b/i.test(lower) ||
+    /(?:chance|damage|defense|attack|speed|hp|duration|lifesteal)\s*(?:bonus)?:\s*(?:\+?\d|convert|for each)/i.test(
+      lower
+    );
+
+  let type = "None";
+  if (hasBuff && hasDebuff) type = "Both";
+  else if (hasDebuff) type = "Debuff";
+  else if (hasBuff) type = "Buff";
+
+  // Extract durations in seconds (e.g., "5 s", "10s")
+  const cdSec = parseCooldownSeconds(character.cd);
+  const durations = [...texts.matchAll(/(\d+(?:\.\d+)?)\s*s\b/gi)].map((m) =>
+    parseFloat(m[1])
+  );
+
+  let uptime = "—";
+  if (cdSec && durations.length > 0) {
+    const maxDur = Math.max(...durations);
+    const pct = Math.min(100, Math.round((maxDur / cdSec) * 100));
+    const uniqueDurs = [...new Set(durations)];
+    uptime =
+      uniqueDurs.length > 1
+        ? `${pct}% (max ${maxDur}s)`
+        : `${pct}% (${maxDur}s)`;
+  }
+
+  return { type, uptime };
+}
+
 export default function Character() {
   // Sort characters by tier while preserving their original order within each tier
   const sortedCharacters = [...characters].sort(
@@ -17,10 +76,8 @@ export default function Character() {
 
   return (
     <div className="character-page">
-
       <div className="character-table-wrapper">
         <table className="character-table">
-
           {/* Table Headers */}
           <thead>
             <tr>
@@ -30,6 +87,7 @@ export default function Character() {
               <th>Class</th>
               <th>Ability</th>
               <th>Cooldown</th>
+              <th>Type / Uptime</th>
               <th>D0</th>
               <th>D1</th>
               <th>D2</th>
@@ -41,65 +99,74 @@ export default function Character() {
 
           {/* Character Data */}
           <tbody>
-            {sortedCharacters.map((character) => (
-              <tr key={character.name}>
+            {sortedCharacters.map((character) => {
+              const { type, uptime } = getEffectSummary(character);
 
-                {/* Character Image and Name */}
-                <td>
-                  <CharacterCell name={character.name} />
-                </td>
+              return (
+                <tr key={character.name}>
+                  {/* Character Image and Name */}
+                  <td>
+                    <CharacterCell name={character.name} />
+                  </td>
 
-                {/* Character Tier */}
-                <td>
-                  <span
-                    className={`tier-badge tier-${character.tier.toLowerCase()}`}
-                  >
-                    {character.tier}
-                  </span>
-                </td>
-
-                {/* Character Element */}
-                <td>
-                  {character.element ? (
+                  {/* Character Tier */}
+                  <td>
                     <span
-                      className={`element-badge element-${character.element.toLowerCase()}`}
+                      className={`tier-badge tier-${character.tier.toLowerCase()}`}
                     >
-                      {character.element}
+                      {character.tier}
                     </span>
-                  ) : (
-                    "—"
-                  )}
-                </td>
+                  </td>
 
-                {/* Character Class */}
-                <td>
-                  {character.charClass ? (
-                    <span
-                      className={`class-badge class-${character.charClass.toLowerCase()}`}
-                    >
-                      {character.charClass}
+                  {/* Character Element */}
+                  <td>
+                    {character.element ? (
+                      <span
+                        className={`element-badge element-${character.element.toLowerCase()}`}
+                      >
+                        {character.element}
+                      </span>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+
+                  {/* Character Class */}
+                  <td>
+                    {character.charClass ? (
+                      <span
+                        className={`class-badge class-${character.charClass.toLowerCase()}`}
+                      >
+                        {character.charClass}
+                      </span>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+
+                  {/* Ability Information */}
+                  <td>{character.ability ?? "—"}</td>
+                  <td>{character.cd ?? "—"}</td>
+
+                  {/* Effect Type & Uptime */}
+                  <td>
+                    <span className={`effect-badge effect-${type.toLowerCase()}`}>
+                      {type}
                     </span>
-                  ) : (
-                    "—"
-                  )}
-                </td>
+                    <div className="effect-uptime">{uptime}</div>
+                  </td>
 
-                {/* Ability Information */}
-                <td>{character.ability ?? "—"}</td>
-                <td>{character.cd ?? "—"}</td>
-
-                {/* Character Upgrades (D0 = base value) */}
-                <td>{character.d0 ?? "—"}</td>
-                <td>{character.d1 ?? "—"}</td>
-                <td>{character.d2 ?? "—"}</td>
-                <td>{character.d3 ?? "—"}</td>
-                <td>{character.d4 ?? "—"}</td>
-                <td>{character.d5 ?? "—"}</td>
-
-              </tr>
-            ))}
+                  {/* Character Upgrades (D0 = base value) */}
+                  <td>{character.d0 ?? "—"}</td>
+                  <td>{character.d1 ?? "—"}</td>
+                  <td>{character.d2 ?? "—"}</td>
+                  <td>{character.d3 ?? "—"}</td>
+                  <td>{character.d4 ?? "—"}</td>
+                  <td>{character.d5 ?? "—"}</td>
+                </tr>
+              );
+            })}
           </tbody>
-
         </table>
       </div>
     </div>
