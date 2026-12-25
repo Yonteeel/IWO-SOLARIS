@@ -89,6 +89,12 @@ export const characters = [
     "900% AOE damage\n75% Crit dmg for 10s", null,
     "1100% AOE damage\n100% Crit dmg for 10s"),
 
+  mythic("Morganna", "", "", "Spit of Envy", "20s",
+    "Periodic damage: 200% (AOE, 6s)\nAll damage over time ticks twice as fast for 6s",
+    null, null,
+    "Periodic damage: 225% (AOE, 6s)\nAll damage over time ticks twice as fast for 6s", null,
+    "Periodic damage: 250% (AOE, 6s)\nAll damage over time ticks twice as fast for 6s"),
+
 
   // ---------- Legendary Characters ----------
 
