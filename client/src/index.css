@@ -2981,3 +2981,83 @@ button.btn { cursor: pointer; font: inherit; font-weight: 700; }
   .page.altar .altar-split .altar-characters th,
   .page.altar .altar-split .altar-characters td { padding-inline: 0.35rem; }
 }
+
+.page.artifacts { max-width: 1100px; margin-block: 2.5rem; }
+.artifacts-sub { margin-bottom: 1.5rem; color: var(--muted); }
+
+.artifacts-filter { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 2rem; }
+.artifacts-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 1rem;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface, #fff);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.artifacts-chip::before {
+  content: "";
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: var(--chip);
+}
+.artifacts-chip:hover,
+.artifacts-chip[aria-pressed="true"] {
+  border-color: var(--chip);
+  background: color-mix(in srgb, var(--chip) 22%, var(--surface, #fff));
+}
+
+.artifacts-grid {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 1.25rem;
+}
+.artifacts-card {
+  padding: 1.25rem 1.35rem;
+  border: 1px solid var(--line);
+  border-top: 5px solid var(--rarity);
+  border-radius: 16px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--rarity) 14%, var(--surface, #fff)),
+    var(--surface, #fff) 70%
+  );
+  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+}
+.artifacts-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--rarity);
+  box-shadow: 0 14px 30px -14px var(--rarity);
+}
+.artifacts-badge {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.artifacts-card h2 {
+  margin: 0.25rem 0 0.75rem;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+.artifacts-value {
+  margin-bottom: 0.5rem;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+}
+.artifacts-value small { font-size: 0.9rem; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .artifacts-card { transition: none; }
+  .artifacts-card:hover { transform: none; }
+}

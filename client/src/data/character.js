@@ -182,7 +182,7 @@ export const characters = [
 
   legendary("Hitoru", "Light", "Adventure", "Wolf's Howl", "20s",
     "Heal 15% max HP", "Def", null,
-    "Increase enemy damage taken", null,
+    "Increase enemy damage taken by 15%", null,
     "2% heal on dodge"),
 
   legendary("Iklyt", "Physical", "Adventure", "Don't Look!", "20s",

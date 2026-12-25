@@ -21,6 +21,7 @@ import CharacterRanker from "./pages/CharacterRanker.jsx";
 import DamageCalculator from "./pages/DamageCalculator.jsx";
 import ExpeditionAnvil from "./pages/ExpeditionAnvil.jsx";
 import Altar from "./pages/Altar.jsx";
+import artifacts from "./pages/Artifact.jsx";
 
 
 // Pages that have real content. Everything else shows a placeholder.
@@ -38,6 +39,7 @@ const pages = {
   "other/character-ranker" : <CharacterRanker/>,
   "resources/expedition-anvil-resources" : <ExpeditionAnvil/>,
   "resources/astra-arena-altar" : <Altar/>,
+  "resources/artifacts" : <artifacts/>,
 
 };
 
