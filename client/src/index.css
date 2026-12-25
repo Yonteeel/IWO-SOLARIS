@@ -2884,3 +2884,100 @@ button.btn { cursor: pointer; font: inherit; font-weight: 700; }
   .page.altar .altar-split .altar-characters th,
   .page.altar .altar-split .altar-characters td { padding-inline: 0.35rem; }
 }
+
+
+.page.altar { max-width: 1320px; margin-block: 2.5rem; }
+
+.page.altar h1::after {
+  content: "";
+  display: block;
+  width: 3.5rem;
+  height: 5px;
+  margin-top: 0.6rem;
+  border-radius: 5px;
+  background: var(--sun);
+}
+
+.page.altar .table-container {
+  border-radius: 16px;
+  box-shadow: 0 12px 30px -18px rgba(18, 32, 58, 0.35);
+}
+
+/* numbers: centered, even width */
+.page.altar .table-container th,
+.page.altar .table-container td {
+  padding: 0.75rem 0.9rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.page.altar .table-container:not(.altar-characters) td:nth-child(3) { font-weight: 700; }
+.page.altar .table-container:not(.altar-characters) td:nth-child(3),
+.page.altar .table-container:not(.altar-characters) th:nth-child(3) { border-right: 2px solid var(--line); }
+.page.altar .table-container td.altar-none { color: var(--muted); opacity: 0.45; }
+
+.page.altar .table-container tbody tr td:first-child { box-shadow: inset 5px 0 0 var(--sun); }
+
+/* rarity colors */
+.r-poor { --rarity: #6b7280; }
+.r-common { --rarity: #a8b0bd; }
+.r-uncommon { --rarity: #2e9e57; }
+.r-rare { --rarity: #2f7de1; }
+.r-epic { --rarity: #8e44d6; }
+.r-legendary { --rarity: #f28c1b; }
+.r-mythic { --rarity: #d9363e; }
+.r-holy { --rarity: #e6c229; }
+.r-divine { --rarity: #1bb5c8; }
+.r-eternal { --rarity: #d6409f; }
+
+.page.altar .table-container th[class] {
+  color: var(--ink);
+  border-bottom: 4px solid var(--rarity);
+  background: color-mix(in srgb, var(--rarity) 16%, var(--paper));
+}
+
+/* hover: fill the cell with its column's rarity color */
+.page.altar .table-container td[class] {
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.page.altar .table-container td[class]:hover {
+  background-color: color-mix(in srgb, var(--rarity) 35%, var(--row-bg));
+  box-shadow: inset 0 0 0 2px var(--rarity);
+  color: var(--ink);
+  font-weight: 700;
+  opacity: 1;
+}
+.page.altar .table-container th[class]:hover {
+  background: color-mix(in srgb, var(--rarity) 45%, var(--paper));
+}
+
+.page.altar h2 {
+  margin: 2rem 0 0.75rem;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+}
+
+/* character odds: a bar shows the size of each chance */
+.page.altar .altar-characters table { table-layout: fixed; min-width: 34rem; }
+.page.altar .altar-characters td[class] {
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--rarity) 28%, transparent),
+    color-mix(in srgb, var(--rarity) 28%, transparent)
+  );
+  background-repeat: no-repeat;
+  background-size: var(--pct) 100%;
+}
+.page.altar .altar-characters td[class]:hover {
+  background-color: color-mix(in srgb, var(--rarity) 35%, var(--row-bg));
+}
+
+/* table toggle and side-by-side view */
+.page.altar .chips { margin: 1rem 0 0; }
+.page.altar .altar-panels { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 1.5rem; }
+.page.altar:has(.altar-split) { max-width: none; }
+
+@media (min-width: 1000px) {
+  .page.altar .altar-split { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .page.altar .altar-split .altar-characters table { min-width: 0; }
+  .page.altar .altar-split .altar-characters th,
+  .page.altar .altar-split .altar-characters td { padding-inline: 0.35rem; }
+}
