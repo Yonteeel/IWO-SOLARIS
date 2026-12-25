@@ -1,5 +1,5 @@
 import { useState } from "react";
-import relics from "../data/relics.json";
+import relics from "../data/relics.js";
 
 const RARITIES = [
   { key: "Poor Quality", color: "#6b7280" },
