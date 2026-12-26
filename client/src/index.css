@@ -3020,14 +3020,15 @@ button.btn { cursor: pointer; font: inherit; font-weight: 700; }
   list-style: none;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
-  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.4rem), 1fr)); /* 16rem * 0.9 */
+  gap: 1.125rem; /* 1.25rem * 0.9 */
 }
+
 .artifacts-card {
-  padding: 1.25rem 1.35rem;
+  padding: 1.125rem 1.2rem; /* ~10% tighter than 1.25rem 1.35rem */
   border: 1px solid var(--line);
   border-top: 5px solid var(--rarity);
-  border-radius: 16px;
+  border-radius: 14px; /* down from 16px */
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--rarity) 14%, var(--surface, #fff)),
@@ -3035,50 +3036,36 @@ button.btn { cursor: pointer; font: inherit; font-weight: 700; }
   );
   transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
 }
-.artifacts-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--rarity);
-  box-shadow: 0 14px 30px -14px var(--rarity);
-}
-.artifacts-badge {
-  color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.artifacts-card h2 {
-  margin: 0.25rem 0 0.75rem;
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-}
-.artifacts-value {
-  margin-bottom: 0.5rem;
-  font-family: var(--font-display);
-  font-size: 2rem;
-  font-variant-numeric: tabular-nums;
-}
-.artifacts-value small { font-size: 0.9rem; color: var(--muted); }
 
-@media (prefers-reduced-motion: reduce) {
-  .artifacts-card { transition: none; }
-  .artifacts-card:hover { transform: none; }
+.artifacts-card h2 {
+  margin: 0.225rem 0 0.675rem;
+  font-family: var(--font-display);
+  font-size: 0.95rem; /* down from 1.05rem */
+}
+
+.artifacts-value {
+  margin-bottom: 0.45rem;
+  font-family: var(--font-display);
+  font-size: 1.8rem; /* 2rem * 0.9 */
+  font-variant-numeric: tabular-nums;
 }
 
 .artifacts-icon {
-  width: 96px;
-  height: 96px;
-  margin-bottom: 0.75rem;
-  background-size: 800% 1000%; /* 8 columns, 10 rows */
+  width: 86px; /* ~96px * 0.9 */
+  height: 86px;
+  margin-bottom: 0.675rem;
+  background-size: 800% 1000%; /* unchanged: still relative to .artifacts-icon */
   background-repeat: no-repeat;
 }
+
 .artifacts-icon-missing {
   display: grid;
   place-items: center;
   border: 3px solid var(--rarity);
-  border-radius: 16px;
-  font-size: 3rem;
+  border-radius: 14px;
+  font-size: 2.7rem; /* 3rem * 0.9 */
 }
+
 .page.arena { max-width: 820px; line-height: 1.65; }
 
 .arena h1 {
