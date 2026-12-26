@@ -1,6 +1,7 @@
 import { useState } from "react";
 import relics from "../data/relics";
-import sheet from "../assets/relics.png";
+
+const sheet = "/Relics/relics.png";
 
 const RARITIES = [
   { key: "Poor Quality", color: "#6b7280" },
