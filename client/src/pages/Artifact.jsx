@@ -1,6 +1,5 @@
 import { useState } from "react";
 import relics from "../data/relics";
-import "./Artifact.css";
 
 // Files in client/public are loaded by URL
 const sheet = "/Relics/relics.png";
