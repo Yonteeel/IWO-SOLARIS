@@ -1,5 +1,6 @@
 import { useState } from "react";
 import relics from "../data/relics";
+import sheet from "../assets/Relics/relics.png";
 
 const RARITIES = [
   { key: "Poor Quality", color: "#6b7280" },
@@ -7,11 +8,11 @@ const RARITIES = [
   { key: "Uncommon", color: "#2e9e57" },
   { key: "Rare", color: "#2f7de1" },
   { key: "Epic", color: "#8e44d6" },
-  { key: "Legendary", color: "#f28c1b" },
-  { key: "Mythic", color: "#d9363e" },
-  { key: "Holy", color: "#e6c229" },
-  { key: "Divine", color: "#1bb5c8" },
-  { key: "Eternal", color: "#d6409f" },
+  { key: "Legendary", color: "#d9a514" },
+  { key: "Mythic", color: "#e8551f" },
+  { key: "Holy", color: "#c77ddb" },
+  { key: "Divine", color: "#7f9cf0" },
+  { key: "Eternal", color: "#c4143c" },
 ];
 
 // The stat each artifact's number changes
@@ -26,6 +27,41 @@ const STATS = {
   "Wings of Dawn": "Current HP Damage",
   "Christmas Gift": "Max HP to Attack Damage",
 };
+
+// Column order in the image sheet, left to right.
+// Rows follow the RARITIES order, top to bottom.
+const ICONS = [
+  "Compass of Haste",
+  "Feather of Truth",
+  "Hero's Goblet",
+  "Horn of Overflow",
+  "Mirror of Fates",
+  "Mystic Pipe",
+  "Spark of Divinity",
+  "Wings of Dawn",
+];
+
+function RelicIcon({ name, rarity }) {
+  const col = ICONS.indexOf(name);
+  const row = RARITIES.findIndex((r) => r.key === rarity);
+
+  // No picture in the sheet for this one
+  if (col === -1) {
+    return <div className="artifacts-icon artifacts-icon-missing" aria-hidden="true">🎁</div>;
+  }
+
+  return (
+    <div
+      className="artifacts-icon"
+      role="img"
+      aria-label={`${name}, ${rarity}`}
+      style={{
+        backgroundImage: `url(${sheet})`,
+        backgroundPosition: `${(col / 7) * 100}% ${(row / 9) * 100}%`,
+      }}
+    />
+  );
+}
 
 export default function Artifact() {
   const [rarity, setRarity] = useState("Poor Quality");
@@ -58,6 +94,7 @@ export default function Artifact() {
 
           return (
             <li key={name} className="artifacts-card">
+              <RelicIcon name={name} rarity={rarity} />
               <span className="artifacts-badge">{rarity}</span>
               <h2>{name}</h2>
               <p className="artifacts-value">
