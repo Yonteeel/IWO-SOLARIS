@@ -1,7 +1,10 @@
 import { useState } from "react";
 import relics from "../data/relics";
+import "./Artifact.css";
 
+// Files in client/public are loaded by URL
 const sheet = "/Relics/relics.png";
+const christmasSheet = "/Relics/christmas_gift.png";
 
 const RARITIES = [
   { key: "Poor Quality", color: "#6b7280" },
@@ -46,8 +49,10 @@ function RelicIcon({ name, rarity }) {
   const col = ICONS.indexOf(name);
   const row = RARITIES.findIndex((r) => r.key === rarity);
 
-  // No picture in the sheet for this one
-  if (col === -1) {
+  const isChristmas = name === "Christmas Gift";
+
+  // No picture for this one yet
+  if (col === -1 && !isChristmas) {
     return <div className="artifacts-icon artifacts-icon-missing" aria-hidden="true">🎁</div>;
   }
 
@@ -57,8 +62,10 @@ function RelicIcon({ name, rarity }) {
       role="img"
       aria-label={`${name}, ${rarity}`}
       style={{
-        backgroundImage: `url(${sheet})`,
-        backgroundPosition: `${(col / 7) * 100}% ${(row / 9) * 100}%`,
+        backgroundImage: `url(${isChristmas ? christmasSheet : sheet})`,
+        backgroundPosition: `${isChristmas ? 0 : (col / 7) * 100}% ${(row / 9) * 100}%`,
+        // the Christmas sheet is a single column
+        backgroundSize: isChristmas ? "100% 1000%" : undefined,
       }}
     />
   );
