@@ -2982,7 +2982,10 @@ button.btn { cursor: pointer; font: inherit; font-weight: 700; }
   .page.altar .altar-split .altar-characters td { padding-inline: 0.35rem; }
 }
 
-.page.artifacts { max-width: 1100px; margin-block: 2.5rem; }
+.page.artifacts { 
+  max-width: 80%; 
+  margin-block: 2.5rem; 
+}
 .artifacts-sub { margin-bottom: 1.5rem; color: var(--muted); }
 
 .artifacts-filter { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 2rem; }
