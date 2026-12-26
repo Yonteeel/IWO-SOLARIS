@@ -3020,15 +3020,15 @@ button.btn { cursor: pointer; font: inherit; font-weight: 700; }
   list-style: none;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.4rem), 1fr)); /* 16rem * 0.9 */
-  gap: 1.125rem; /* 1.25rem * 0.9 */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.4rem), 1fr));
+  gap: 1.125rem;
 }
 
 .artifacts-card {
-  padding: 1.125rem 1.2rem; /* ~10% tighter than 1.25rem 1.35rem */
+  padding: 1.125rem 1.2rem;
   border: 1px solid var(--line);
   border-top: 5px solid var(--rarity);
-  border-radius: 14px; /* down from 16px */
+  border-radius: 14px;
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--rarity) 14%, var(--surface, #fff)),
@@ -3037,10 +3037,18 @@ button.btn { cursor: pointer; font: inherit; font-weight: 700; }
   transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
 }
 
+.artifacts-badge {
+  color: var(--muted);
+  font-size: 0.675rem; /* 0.75rem * 0.9 */
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .artifacts-card h2 {
   margin: 0.225rem 0 0.675rem;
   font-family: var(--font-display);
-  font-size: 0.95rem; /* down from 1.05rem */
+  font-size: 0.945rem; /* 1.05rem * 0.9 */
 }
 
 .artifacts-value {
@@ -3050,11 +3058,16 @@ button.btn { cursor: pointer; font: inherit; font-weight: 700; }
   font-variant-numeric: tabular-nums;
 }
 
+.artifacts-value small {
+  font-size: 0.81rem; /* 0.9rem * 0.9 */
+  color: var(--muted);
+}
+
 .artifacts-icon {
-  width: 86px; /* ~96px * 0.9 */
+  width: 86px;
   height: 86px;
   margin-bottom: 0.675rem;
-  background-size: 800% 1000%; /* unchanged: still relative to .artifacts-icon */
+  background-size: 800% 1000%;
   background-repeat: no-repeat;
 }
 
