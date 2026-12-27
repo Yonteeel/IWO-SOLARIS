@@ -402,7 +402,7 @@ export default function DamageCalculator() {
 
   return (
     <div className="page page-xl">
-      <h1>Damage Calculator</h1>
+      <h2>Damage Calculator</h2>
       <p className="dash-sub">Pick a class and add companions. Results update as you change them.</p>
 
       <section className="calc-card calc-card-lg dmg-shell">
