@@ -1,4 +1,3 @@
-JavaScript
 /**
  * Milestone/point-threshold rewards for daily, weekly, and monthly quests.
  */
