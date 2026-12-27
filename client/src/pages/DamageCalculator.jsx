@@ -5,6 +5,7 @@ import { classGroups, trees } from "../data/classSkills";
 import { destinyEffectsAt } from "../data/destinyEffects.js";
 import { MAX_LEVEL, scalingByName, skillValue } from "../data/skillScaling.js";
 import { formatNumber, parseNumber } from "../util/divineMountainCalc.js";
+import { stripEffectText } from "../util/effectText.js";
 
 const MAX_COMPANIONS = 8;
 const TIERS = ["Mythic", "Legendary", "Epic", "Rare"];
@@ -108,7 +109,9 @@ const isDamage = (s) => s.unit === "dmg" || s.unit === "dmgPerSec";
 // Destiny text from character.js: d0 is the ability, d1-d5 are the destiny steps.
 const destinyText = (name, destiny) => {
   const text = charByName[name]?.[`d${destiny}`];
-  return text == null ? null : String(text).replace(/\s*\n\s*/g, ", ");
+  if (text == null) return null;
+  // Hide raw game text like "Damage block bonus: 20 (hero; 4 s)": the Buff column shows the numbers.
+  return stripEffectText(String(text).replace(/\s*\n\s*/g, ", "));
 };
 
 // Everything one companion's toggle switches on: the main buff (grows with level) plus the
