@@ -27,12 +27,31 @@
 // Also left out: damage upgrades (Camila D3, Moneta D5).
 
 // Stats that never scale: they are caps, durations or part of the spell sum itself.
+import { parseEffectText } from "../util/effectText.js";
+
 const FLAT_STATS = new Set(["enemyDef", "buffDuration", "spellValue"]);
 const scalesFor = (stat, opts) => !opts.flat && !FLAT_STATS.has(stat);
 
 const timed = (stat, dur, tiers, opts = {}) => ({ stat, dur, tiers, scales: scalesFor(stat, opts) });
 const permanent = (stat, tiers, opts = {}) => ({ stat, dur: null, tiers, scales: scalesFor(stat, opts) });
 const spell = (tiers) => ({ stat: "spellValue", dur: null, tiers, scales: false });
+
+// Build effects from game text, for the destiny level that unlocks them:
+//   ...fromText("Damage block bonus: 20 (hero; 4 s)", 3)
+// A duration in the text makes it a timed buff, no duration makes it permanent.
+// Parts with no known stat or no value, and effects that target the enemy, are skipped.
+const fromText = (text, destiny, opts = {}) =>
+  parseEffectText(text)
+    .filter((e) => e.stat && e.value != null && e.target !== "enemy")
+    .map((e) =>
+      e.dur != null
+        ? timed(e.stat, e.dur, { [destiny]: e.value }, opts)
+        : permanent(e.stat, { [destiny]: e.value }, opts)
+    );
+
+// Every character gets these, on top of their own effects below.
+// Skill power = spell-value Destiny %: D1 +25%, D4 +75% total (25 from D1 + 50 from D4).
+const COMMON_EFFECTS = [spell({ 1: 25, 4: 75 })];
 
 export const destinyEffects = {
   // Mythic: the second effect exists at D0 and gets upgraded at D3 and D5
@@ -58,8 +77,10 @@ export const destinyEffects = {
   Siobhan: [timed("critChance", 5, { 3: 10 }), permanent("critChance", { 5: 10 })],
 
   // Orphie (needs an entry in skillScaling.js too).
-  // TODO: replace the D1 crit damage value (20 is a placeholder) with her real number.
-  Orphie: [permanent("critDamage", { 1: 20 }), permanent("block", { 3: 20 })],
+  Orphie: [
+    ...fromText("Critical damage bonus: 15 (hero; 4 s)", 1),
+    ...fromText("Damage block bonus: 20 (hero; 4 s)", 3),
+  ],
 
   // Epic
   "Alberta S. Kammer": [permanent("def", { 5: 46.416 })],
@@ -78,7 +99,7 @@ export const destinyEffects = {
 
 // The effects in force at a destiny level: [{ stat, dur, value, scales }]
 export const destinyEffectsAt = (name, destiny) =>
-  (destinyEffects[name] ?? []).flatMap(({ stat, dur, tiers, scales }) => {
+  [...COMMON_EFFECTS, ...(destinyEffects[name] ?? [])].flatMap(({ stat, dur, tiers, scales }) => {
     const reached = Object.keys(tiers).map(Number).filter((t) => t <= destiny);
     if (reached.length === 0) return [];
     return [{ stat, dur, value: tiers[Math.max(...reached)], scales }];
