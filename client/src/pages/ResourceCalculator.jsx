@@ -1,0 +1,278 @@
+import { useId, useMemo, useState } from "react";
+import { BATTLE_PASSES } from "../data/resource/battlePass.js";
+import { LEADERBOARD_REWARDS } from "../data/resource/eventLeaderboard.js";
+import { QUEST_MILESTONE_REWARDS } from "../data/resource/task.js";
+import { formatNumber } from "../util/divineMountainCalc.js";
+
+// How many days one cycle of each source lasts. Change these if the game changes.
+const QUEST_DAYS = { daily: 1, weekly: 7, monthly: 30 };
+const PASS_DAYS = { normal: 27, weekly_divine_mountain: 7, astral_arena: 7 };
+const BOARD_DAYS = 7; // every leaderboard pays out weekly (Astral Arena too)
+const DAY_PRESETS = [7, 27, 30];
+
+// ---------- helpers ----------
+
+const fmt = (n) => formatNumber(n, Number.isInteger(n) ? 0 : 2);
+
+// Add one reward table into a running { item: amount } map.
+// A "box" entry holds a box id, not an amount, so it counts as one "Box <id>".
+function addItems(target, items) {
+  for (const [name, value] of Object.entries(items)) {
+    const key = name === "box" ? `Box ${value}` : name;
+    const amount = name === "box" ? 1 : value;
+    target[key] = (target[key] ?? 0) + amount;
+  }
+  return target;
+}
+
+const itemsText = (items) =>
+  Object.entries(items)
+    .map(([name, amount]) => `${name} ${fmt(amount)}`)
+    .join(", ");
+
+// A quest chest at N points also gives every lower chest, so add them all up.
+function questItems(quest, reached) {
+  const total = {};
+  for (const [points, items] of Object.entries(quest.milestones)) {
+    if (Number(points) <= reached) addItems(total, items);
+  }
+  return total;
+}
+
+// ---------- small components ----------
+
+function SelectField({ label, value, onChange, children }) {
+  const id = useId();
+  return (
+    <div className="res-field">
+      <label htmlFor={id}>{label}</label>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+        {children}
+      </select>
+    </div>
+  );
+}
+
+// ---------- component ----------
+
+export default function ResourceCalculator() {
+  // Nothing is selected at the start.
+  const [days, setDays] = useState("30");
+  const [quests, setQuests] = useState({});
+  const [passes, setPasses] = useState({});
+  const [boards, setBoards] = useState({});
+
+  const setIn = (setter) => (key, value) => setter((prev) => ({ ...prev, [key]: value }));
+  const setQuest = setIn(setQuests);
+  const setPass = setIn(setPasses);
+  const setBoard = setIn(setBoards);
+
+  const span = Math.max(0, Number(String(days).replace(",", ".")) || 0);
+
+  // Every reward source the player picked: { id, label, days, items } (items are per cycle).
+  const sources = useMemo(() => {
+    const list = [];
+
+    for (const [key, quest] of Object.entries(QUEST_MILESTONE_REWARDS)) {
+      const reached = quests[key];
+      if (reached == null || reached === "") continue;
+      list.push({
+        id: `quest-${key}`,
+        label: `${quest.label} (chest ${reached})`,
+        days: QUEST_DAYS[key],
+        items: questItems(quest, Number(reached)),
+      });
+    }
+
+    for (const [key, pass] of Object.entries(BATTLE_PASSES)) {
+      const choice = passes[key] ?? "none";
+      if (choice === "none") continue;
+      const items = addItems({}, pass.free);
+      if (choice === "both") addItems(items, pass.premium);
+      list.push({
+        id: `pass-${key}`,
+        label: `${pass.label} (${choice === "both" ? "free + premium" : "free"})`,
+        days: PASS_DAYS[key] ?? 7,
+        items,
+      });
+    }
+
+    for (const [key, board] of Object.entries(LEADERBOARD_REWARDS)) {
+      const tier = boards[key];
+      if (tier == null || tier === "") continue;
+      list.push({
+        id: `board-${key}`,
+        label: `${board.label} (rank ${tier})`,
+        days: BOARD_DAYS,
+        items: addItems({}, board.tiers[tier]),
+      });
+    }
+
+    return list;
+  }, [quests, passes, boards]);
+
+  // Average income per day for each item, summed over every source.
+  const totals = useMemo(() => {
+    const perDay = {};
+    for (const s of sources) {
+      for (const [name, amount] of Object.entries(s.items)) {
+        perDay[name] = (perDay[name] ?? 0) + amount / s.days;
+      }
+    }
+    return Object.entries(perDay)
+      .map(([name, rate]) => ({ name, rate }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [sources]);
+
+  return (
+    <div className="page page-xl res-page">
+      <h1>Resource Calculator</h1>
+      <p className="dash-sub">
+        Pick what you do in the game. Totals are your average income from every source you choose.
+      </p>
+
+      <section className="res-shell">
+        <div className="res-grid res-grid-3">
+          <div className="res-card">
+            <h2>Quests</h2>
+            <p className="res-hint">
+              Pick the highest chest you usually finish. Reaching a chest also gives all the lower ones.
+            </p>
+            {Object.entries(QUEST_MILESTONE_REWARDS).map(([key, quest]) => (
+              <SelectField
+                key={key}
+                label={`${quest.label} (every ${QUEST_DAYS[key]} day${QUEST_DAYS[key] > 1 ? "s" : ""})`}
+                value={quests[key] ?? ""}
+                onChange={(v) => setQuest(key, v)}
+              >
+                <option value="">None</option>
+                {Object.keys(quest.milestones).map((points) => (
+                  <option key={points} value={points}>Chest at {points} points</option>
+                ))}
+              </SelectField>
+            ))}
+          </div>
+
+          <div className="res-card">
+            <h2>Battle Passes</h2>
+            <p className="res-hint">The premium track is added on top of the free track.</p>
+            {Object.entries(BATTLE_PASSES).map(([key, pass]) => (
+              <SelectField
+                key={key}
+                label={`${pass.label} (every ${PASS_DAYS[key] ?? 7} days)`}
+                value={passes[key] ?? "none"}
+                onChange={(v) => setPass(key, v)}
+              >
+                <option value="none">Not playing</option>
+                <option value="free">Free track</option>
+                <option value="both">Free + premium</option>
+              </SelectField>
+            ))}
+          </div>
+
+          <div className="res-card">
+            <h2>Leaderboards</h2>
+            <p className="res-hint">Pick the rank you usually finish at. All of them pay out weekly.</p>
+            {Object.entries(LEADERBOARD_REWARDS).map(([key, board]) => (
+              <SelectField
+                key={key}
+                label={board.label}
+                value={boards[key] ?? ""}
+                onChange={(v) => setBoard(key, v)}
+              >
+                <option value="">Not taking part</option>
+                {Object.keys(board.tiers).map((tier) => (
+                  <option key={tier} value={tier}>Rank {tier}</option>
+                ))}
+              </SelectField>
+            ))}
+          </div>
+        </div>
+
+        <div className="res-grid res-grid-2">
+          <div className="res-card">
+            <h2>Total Resources</h2>
+            <div className="res-days">
+              <div className="res-field res-field-days">
+                <label htmlFor="resource-days">Days to count</label>
+                <input
+                  id="resource-days"
+                  value={days}
+                  onChange={(e) => setDays(e.target.value)}
+                  autoComplete="off"
+                  inputMode="decimal"
+                />
+              </div>
+              <div className="res-chips" role="group" aria-label="Quick day counts">
+                {DAY_PRESETS.map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    className={`res-chip${span === d ? " is-active" : ""}`}
+                    onClick={() => setDays(String(d))}
+                  >
+                    {d} days
+                  </button>
+                ))}
+              </div>
+            </div>
+            <p className="res-hint">27 days is one normal battle pass.</p>
+            <div className="res-table-wrap">
+              <table className="res-table">
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th>Per day</th>
+                    <th>Per week</th>
+                    <th className="res-strong">Over {fmt(span)} days</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {totals.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="res-left">
+                        Pick a quest chest, battle pass or leaderboard rank to see totals.
+                      </td>
+                    </tr>
+                  )}
+                  {totals.map((t) => (
+                    <tr key={t.name}>
+                      <th scope="row" className="res-left">{t.name}</th>
+                      <td>{fmt(t.rate)}</td>
+                      <td>{fmt(t.rate * 7)}</td>
+                      <td className="res-strong">{fmt(t.rate * span)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="res-card">
+            <h2>By Source</h2>
+            <p className="res-hint">What one full cycle of each source gives you.</p>
+            <div className="res-table-wrap">
+              <table className="res-table">
+                <thead>
+                  <tr><th>Source</th><th>Cycle</th><th className="res-left">Rewards per cycle</th></tr>
+                </thead>
+                <tbody>
+                  {sources.length === 0 && (
+                    <tr><td colSpan={3} className="res-left">Nothing selected yet.</td></tr>
+                  )}
+                  {sources.map((s) => (
+                    <tr key={s.id}>
+                      <th scope="row" className="res-left">{s.label}</th>
+                      <td>{s.days} {s.days === 1 ? "day" : "days"}</td>
+                      <td className="res-left">{itemsText(s.items)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -22,6 +22,7 @@ import DamageCalculator from "./pages/DamageCalculator.jsx";
 import ExpeditionAnvil from "./pages/ExpeditionAnvil.jsx";
 import Altar from "./pages/Altar.jsx";
 import Artifacts from "./pages/Artifact.jsx";
+import ResourcesCalculator from "./pages/ResourcesCalculator.jsx";
 
 
 // Pages that have real content. Everything else shows a placeholder.
@@ -40,6 +41,7 @@ const pages = {
   "resources/expedition-anvil-resources" : <ExpeditionAnvil/>,
   "resources/astra-arena-altar" : <Altar/>,
   "resources/artifacts" : <Artifacts/>,
+  "resources/resources-calculator" : <ResourcesCalculator/>,
 
 };
 

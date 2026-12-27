@@ -3134,3 +3134,255 @@ button.btn { cursor: pointer; font: inherit; font-weight: 700; }
 .arena tbody tr:nth-child(2) { --rarity: #8e44d6; }
 .arena tbody tr:nth-child(3) { --rarity: #f28c1b; }
 .arena tbody tr:nth-child(4) { --rarity: #d9363e; }
+
+/* Resource Calculator. Paste into your parent CSS file; every rule is scoped to .res-page.
+   Colors come from the page text color (currentColor), so it works in light and dark themes.
+   To use your own theme, set --res-accent (and the others) on .res-page. */
+
+.res-page {
+  --res-accent: var(--accent, #5b8def);
+  --res-border: color-mix(in srgb, currentColor 14%, transparent);
+  --res-surface: color-mix(in srgb, currentColor 4%, transparent);
+  --res-surface-2: color-mix(in srgb, currentColor 8%, transparent);
+  --res-radius: 14px;
+}
+
+/* ---------- layout ---------- */
+
+.res-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.res-grid {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.res-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.res-grid-2 {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+}
+
+@media (max-width: 1100px) {
+  .res-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .res-grid-3,
+  .res-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- cards ---------- */
+
+.res-card {
+  min-width: 0;
+  padding: 1.25rem 1.35rem 1.35rem;
+  border: 1px solid var(--res-border);
+  border-radius: var(--res-radius);
+  background: var(--res-surface);
+}
+
+.res-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 0.3rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.res-card h2::before {
+  content: "";
+  width: 4px;
+  height: 1.05em;
+  border-radius: 2px;
+  background: var(--res-accent);
+}
+
+.res-hint {
+  margin: 0 0 1rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  opacity: 0.7;
+}
+
+/* ---------- form fields ---------- */
+
+.res-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.9rem;
+}
+
+.res-field:last-child {
+  margin-bottom: 0;
+}
+
+.res-field label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0.8;
+}
+
+.res-field select,
+.res-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--res-border);
+  border-radius: 10px;
+  background: var(--res-surface-2);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.res-field select {
+  cursor: pointer;
+}
+
+.res-field select:hover,
+.res-field input:hover {
+  border-color: color-mix(in srgb, currentColor 30%, transparent);
+}
+
+.res-field select:focus-visible,
+.res-field input:focus-visible {
+  outline: none;
+  border-color: var(--res-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--res-accent) 30%, transparent);
+}
+
+/* ---------- days picker ---------- */
+
+.res-days {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.9rem;
+  margin-bottom: 0.6rem;
+}
+
+.res-field-days {
+  width: 8rem;
+  margin-bottom: 0;
+}
+
+.res-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.res-chip {
+  appearance: none;
+  padding: 0.5rem 0.9rem;
+  font: inherit;
+  font-size: 0.85rem;
+  color: inherit;
+  cursor: pointer;
+  border: 1px solid var(--res-border);
+  border-radius: 999px;
+  background: transparent;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.res-chip:hover {
+  background: var(--res-surface-2);
+}
+
+.res-chip:focus-visible {
+  outline: 2px solid var(--res-accent);
+  outline-offset: 2px;
+}
+
+.res-chip.is-active {
+  font-weight: 700;
+  border-color: var(--res-accent);
+  background: color-mix(in srgb, var(--res-accent) 18%, transparent);
+}
+
+/* ---------- tables ---------- */
+
+.res-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--res-border);
+  border-radius: 12px;
+}
+
+.res-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.res-table th,
+.res-table td {
+  padding: 0.6rem 0.85rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.res-table thead th {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: var(--res-surface-2);
+  opacity: 0.85;
+}
+
+.res-table thead th:first-child {
+  text-align: left;
+}
+
+.res-table tbody tr + tr {
+  border-top: 1px solid var(--res-border);
+}
+
+.res-table tbody tr:hover {
+  background: var(--res-surface);
+}
+
+.res-table tbody th {
+  font-weight: 600;
+  text-align: left;
+}
+
+.res-table .res-left {
+  text-align: left;
+}
+
+.res-table td[colspan] {
+  padding: 1.1rem 0.85rem;
+  text-align: left;
+  opacity: 0.65;
+}
+
+.res-table td.res-left {
+  line-height: 1.45;
+  font-variant-numeric: normal;
+}
+
+.res-table .res-strong {
+  font-weight: 700;
+  color: var(--res-accent);
+}
+
+.res-table thead th.res-strong {
+  opacity: 1;
+}

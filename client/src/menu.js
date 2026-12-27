@@ -47,6 +47,7 @@ export const menu = [
       {label: "Expedition Anvil Resources", path: "resources/expedition-anvil-resources"},
       {label: "Astral Arena Altar", path: "resources/astra-arena-altar"},
       {label: "Artifacts", path: "resources/artifacts"},
+      {label: "Resources Calculator", path: "resources/resources-calculator"},
     ],
   },
   {

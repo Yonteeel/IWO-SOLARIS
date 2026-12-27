@@ -48,6 +48,7 @@ export const schedule = [
       { date: "Somewhere in Sept - Oct", start: "2026-09-25", character: "Raven" },
       { date: "Nov 4 - Nov 24", start: "2026-11-04", character: "Mori" },
       { date: "Nov 25 - Dec 9", start: "2026-11-25", character: "Impa" },
+      { date: "Dec 10 - Dec 24", start: "2026-12-10", character: "Polly" },
     ],
   },
   {
