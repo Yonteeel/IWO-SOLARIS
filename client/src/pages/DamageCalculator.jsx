@@ -114,16 +114,16 @@ const destinyText = (name, destiny) => {
 // Everything one companion's toggle switches on: the main buff (grows with level) plus the
 // effects from her destiny (flat, never scaled by level). value is in percent.
 // "spellValue" effects are not buffs: they feed the spell value sum (see spellValueOf).
-function buffEntries(c) {
+function buffEntries(c, skillDamage = 0) {
   const sc = scalingByName[c.name];
   const entries = [];
   if (UNITS[sc.unit]?.buff) {
-    entries.push({ unit: sc.unit, value: spellValueOf(c), dur: sc.dur });
+    entries.push({ unit: sc.unit, value: spellValueOf(c, skillDamage), dur: sc.dur });
   }
   for (const e of destinyEffectsAt(c.name, c.destiny)) {
     if (e.stat === "spellValue") continue;
     // scales: true -> the effect grows with the spell (level bonus + Destiny sum).
-    const value = e.scales ? e.value * spellMultiplier(c) : e.value;
+    const value = e.scales ? e.value * spellMultiplier(c, skillDamage) : e.value;
     entries.push({ unit: e.stat, value, dur: e.dur });
   }
   return entries;
@@ -136,28 +136,28 @@ const destinySpellPct = (c) =>
     .reduce((t, e) => t + e.value, 0);
 
 // Main skill value for any skill: damage, buff or debuff.
-// value = base x (1 + (level bonus % + Destiny % [+ Skill Damage % on damage skills]) / 100)
+// value = base x (1 + (level bonus % + Destiny % + Skill Damage %) / 100)
 // scaledValue already equals base x (1 + level bonus / 100), so add base x extra / 100.
 // skillDamage is a fraction (20% -> 0.2), so multiply by 100 to get percent points.
 // Level bonus, Destiny and Skill Damage add into ONE sum and multiply once.
 const spellValueOf = (c, skillDamage = 0) => {
   const sc = scalingByName[c.name];
-  const extra = destinySpellPct(c) + (isDamage(sc) ? skillDamage * 100 : 0);
+  const extra = destinySpellPct(c) + skillDamage * 100;
   return scaledValue(c.name, c.level) + (sc.base * extra) / 100;
 };
 
 // How much the spell has grown: spell value / base = 1 + (level bonus % + Destiny %) / 100.
-// Destiny effects flagged scales: true are multiplied by this (Skill Damage is left out on purpose).
-const spellMultiplier = (c) => {
+// Destiny effects flagged scales: true are multiplied by this (Skill Damage is included).
+const spellMultiplier = (c, skillDamage = 0) => {
   const sc = scalingByName[c.name];
-  return sc.base ? spellValueOf(c) / sc.base : 1;
+  return sc.base ? spellValueOf(c, skillDamage) / sc.base : 1;
 };
 
 // Toggled-on buffs, as { unit, v } with v as a fraction (25% -> 0.25).
-const activeBuffs = (comps) =>
+const activeBuffs = (comps, skillDamage = 0) =>
   comps
     .filter((c) => c.on)
-    .flatMap(buffEntries)
+    .flatMap((c) => buffEntries(c, skillDamage))
     .map((b) => ({ unit: b.unit, v: b.value / 100 }));
 
 // Your stats with the toggled buffs applied.
@@ -339,7 +339,7 @@ export default function DamageCalculator() {
 
   const { rows, base, after, destinyDuration, defDebuff, defenseCut } = useMemo(() => {
     const base = parseStats(stats);
-    const buffs = activeBuffs(comps);
+    const buffs = activeBuffs(comps, base.skillDamage);
     const after = applyBuffs(base, buffs);
     // Some destiny bonuses (Equiria, Raven D5) add to the duration buff.
     const destinyDuration = buffs
@@ -357,8 +357,8 @@ export default function DamageCalculator() {
     const rows = comps.map((c) => {
       const sc = scalingByName[c.name];
       // Every skill: level bonus and Destiny % go into one sum (damage skills add Skill Damage %).
-      const value = spellValueOf(c, after.skillDamage);
-      const entries = buffEntries(c);
+      const value = spellValueOf(c, base.skillDamage);
+      const entries = buffEntries(c, base.skillDamage);
       const cooldown = sc.cd / (1 + after.cooldown);
       // Buff duration: the longest timed buff, else the skill's own duration (damage over time).
       const timed = entries.map((e) => e.dur).filter((d) => d != null);
@@ -579,6 +579,7 @@ export default function DamageCalculator() {
             <p className="calc-hint">
               Spell value = base x (1 + (level bonus % + Destiny % + Skill Damage %) / 100).
               Hit = your Damage (after buffs) x spell value / 100 x (1 - enemy defense cut).
+              Skill Damage also raises buff values (Atk Speed, Crit, Def and so on).
               Damage-over-time skills count their full duration. Turn a buff on to apply it to your stats
               and to the enemy.
             </p>
