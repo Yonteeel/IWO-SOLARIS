@@ -2410,11 +2410,12 @@ button.btn { cursor: pointer; font: inherit; font-weight: 700; }
 }
 
 .dmg-shell {
-  zoom: 0.9;
+  zoom: 0.8;
 }
 
 /* =====================================================================
    Divine Mountain calculator: restyle
+
    ===================================================================== */
 
 .dm-calc {
