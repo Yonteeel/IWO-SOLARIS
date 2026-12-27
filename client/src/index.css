@@ -3386,3 +3386,64 @@ button.btn { cursor: pointer; font: inherit; font-weight: 700; }
 .res-table thead th.res-strong {
   opacity: 1;
 }
+
+/* ---------- reset buttons ---------- */
+
+.res-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.3rem;
+}
+
+.res-card-head h2 {
+  margin: 0;
+}
+
+.res-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 1rem;
+}
+
+.res-reset {
+  appearance: none;
+  padding: 0.35rem 0.8rem;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+  border: 1px solid var(--res-border);
+  border-radius: 999px;
+  background: transparent;
+  transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+}
+
+.res-reset:hover:not(:disabled) {
+  background: var(--res-surface-2);
+  border-color: color-mix(in srgb, currentColor 30%, transparent);
+}
+
+.res-reset:focus-visible {
+  outline: 2px solid var(--res-accent);
+  outline-offset: 2px;
+}
+
+.res-reset:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+.res-reset-all {
+  padding: 0.5rem 1.1rem;
+  font-size: 0.85rem;
+  border-color: var(--res-accent);
+  background: color-mix(in srgb, var(--res-accent) 14%, transparent);
+}
+
+.res-reset-all:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--res-accent) 26%, transparent);
+  border-color: var(--res-accent);
+}

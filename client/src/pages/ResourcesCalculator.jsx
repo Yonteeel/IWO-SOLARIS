@@ -9,6 +9,7 @@ const QUEST_DAYS = { daily: 1, weekly: 7, monthly: 30 };
 const PASS_DAYS = { normal: 27, weekly_divine_mountain: 7, astral_arena: 7 };
 const BOARD_DAYS = 7; // every leaderboard pays out weekly (Astral Arena too)
 const DAY_PRESETS = [7, 27, 30];
+const DEFAULT_DAYS = "30";
 
 // ---------- helpers ----------
 
@@ -53,11 +54,25 @@ function SelectField({ label, value, onChange, children }) {
   );
 }
 
+function ResetButton({ onClick, disabled, label, all = false }) {
+  return (
+    <button
+      type="button"
+      className={`res-reset${all ? " res-reset-all" : ""}`}
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+    >
+      {all ? "Reset all" : "Reset"}
+    </button>
+  );
+}
+
 // ---------- component ----------
 
 export default function ResourceCalculator() {
   // Nothing is selected at the start.
-  const [days, setDays] = useState("30");
+  const [days, setDays] = useState(DEFAULT_DAYS);
   const [quests, setQuests] = useState({});
   const [passes, setPasses] = useState({});
   const [boards, setBoards] = useState({});
@@ -66,6 +81,23 @@ export default function ResourceCalculator() {
   const setQuest = setIn(setQuests);
   const setPass = setIn(setPasses);
   const setBoard = setIn(setBoards);
+
+  // Reset one card, or everything.
+  const resetQuests = () => setQuests({});
+  const resetPasses = () => setPasses({});
+  const resetBoards = () => setBoards({});
+  const resetDays = () => setDays(DEFAULT_DAYS);
+  const resetAll = () => {
+    resetQuests();
+    resetPasses();
+    resetBoards();
+    resetDays();
+  };
+
+  const hasQuests = Object.values(quests).some((v) => v !== "");
+  const hasPasses = Object.values(passes).some((v) => v !== "none");
+  const hasBoards = Object.values(boards).some((v) => v !== "");
+  const hasDays = days !== DEFAULT_DAYS;
 
   const span = Math.max(0, Number(String(days).replace(",", ".")) || 0);
 
@@ -130,11 +162,22 @@ export default function ResourceCalculator() {
       <p className="dash-sub">
         Pick what you do in the game. Totals are your average income from every source you choose.
       </p>
+      <div className="res-toolbar">
+        <ResetButton
+          all
+          label="Reset everything"
+          onClick={resetAll}
+          disabled={!(hasQuests || hasPasses || hasBoards || hasDays)}
+        />
+      </div>
 
       <section className="res-shell">
         <div className="res-grid res-grid-3">
           <div className="res-card">
-            <h2>Quests</h2>
+            <div className="res-card-head">
+              <h2>Quests</h2>
+              <ResetButton label="Reset quests" onClick={resetQuests} disabled={!hasQuests} />
+            </div>
             <p className="res-hint">
               Pick the highest chest you usually finish. Reaching a chest also gives all the lower ones.
             </p>
@@ -154,7 +197,10 @@ export default function ResourceCalculator() {
           </div>
 
           <div className="res-card">
-            <h2>Battle Passes</h2>
+            <div className="res-card-head">
+              <h2>Battle Passes</h2>
+              <ResetButton label="Reset battle passes" onClick={resetPasses} disabled={!hasPasses} />
+            </div>
             <p className="res-hint">The premium track is added on top of the free track.</p>
             {Object.entries(BATTLE_PASSES).map(([key, pass]) => (
               <SelectField
@@ -171,7 +217,10 @@ export default function ResourceCalculator() {
           </div>
 
           <div className="res-card">
-            <h2>Leaderboards</h2>
+            <div className="res-card-head">
+              <h2>Leaderboards</h2>
+              <ResetButton label="Reset leaderboards" onClick={resetBoards} disabled={!hasBoards} />
+            </div>
             <p className="res-hint">Pick the rank you usually finish at. All of them pay out weekly.</p>
             {Object.entries(LEADERBOARD_REWARDS).map(([key, board]) => (
               <SelectField
@@ -191,7 +240,10 @@ export default function ResourceCalculator() {
 
         <div className="res-grid res-grid-2">
           <div className="res-card">
-            <h2>Total Resources</h2>
+            <div className="res-card-head">
+              <h2>Total Resources</h2>
+              <ResetButton label="Reset days to count" onClick={resetDays} disabled={!hasDays} />
+            </div>
             <div className="res-days">
               <div className="res-field res-field-days">
                 <label htmlFor="resource-days">Days to count</label>
