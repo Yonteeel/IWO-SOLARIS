@@ -1,14 +1,15 @@
 // Stat effects that come with a companion's destiny (D0-D5).
 //
-// Every effect SCALES with the companion's spell by default: the listed value is multiplied by
-// 1 + (level bonus % + spell-value Destiny %) / 100, the same growth the spell value has.
-// Never scaled: enemyDef, buffDuration and spellValue (caps, durations and the spell sum itself).
+// Every effect is a SECONDARY buff: it does not grow with the companion's level. Only
+// spell-value Destiny % and the Skill Damage stat raise it:
+// listed value x (1 + (spell-value Destiny % + Skill Damage %) / 100).
+// Never raised: enemyDef, buffDuration and spellValue (caps, durations and the spell sum itself).
 //
 //   timed(stat, seconds, tiers, opts)  a buff that lasts `seconds`
 //   permanent(stat, tiers, opts)       a permanent destiny bonus
 //   spell(tiers)                       Destiny % added into the spell value sum (not a buff)
 //
-// opts = { flat: true } keeps one effect flat (not scaled by level).
+// opts = { flat: true } keeps one effect fully flat (not even Skill Damage raises it).
 //
 // tiers = { destinyLevel: value }. The value starts at that destiny level. When one effect has
 // several tiers (an upgrade, like 15 -> 25 -> 35), the highest tier reached is used, not the sum.

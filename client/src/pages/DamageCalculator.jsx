@@ -146,12 +146,10 @@ const spellValueOf = (c, skillDamage = 0) => {
   return scaledValue(c.name, c.level) + (sc.base * extra) / 100;
 };
 
-// How much the spell has grown: spell value / base = 1 + (level bonus % + Destiny %) / 100.
-// Destiny effects flagged scales: true are multiplied by this (Skill Damage is included).
-const spellMultiplier = (c, skillDamage = 0) => {
-  const sc = scalingByName[c.name];
-  return sc.base ? spellValueOf(c, skillDamage) / sc.base : 1;
-};
+// Growth for secondary buffs (destiny effects flagged scales: true).
+// They do NOT use the level bonus: only spell-value Destiny % and Skill Damage % raise them.
+// multiplier = 1 + (Destiny % + Skill Damage %) / 100
+const spellMultiplier = (c, skillDamage = 0) => 1 + (destinySpellPct(c) + skillDamage * 100) / 100;
 
 // Toggled-on buffs, as { unit, v } with v as a fraction (25% -> 0.25).
 const activeBuffs = (comps, skillDamage = 0) =>
