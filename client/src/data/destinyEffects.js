@@ -1,10 +1,16 @@
 // Stat effects that come with a companion's destiny (D0-D5).
 //
-// Values are FLAT: the companion's level never scales them. Only the main skill value
-// (from skillScaling.js) grows with level.
+// By default values are FLAT: the companion's level never scales them. Only the main skill
+// value (from skillScaling.js) grows with level.
 //
-//   timed(stat, seconds, tiers)  a buff that lasts `seconds`
-//   permanent(stat, tiers)       a permanent destiny bonus
+// An effect marked { scales: true } is the exception. It is multiplied by how much the
+// companion's spell has grown: 1 + (level bonus % + spell-value Destiny %) / 100.
+//
+//   timed(stat, seconds, tiers, opts)  a buff that lasts `seconds`
+//   permanent(stat, tiers, opts)       a permanent destiny bonus
+//   spell(tiers)                       Destiny % added into the spell value sum (not a buff)
+//
+// opts = { scales: true } makes the effect grow with the spell.
 //
 // tiers = { destinyLevel: value }. The value starts at that destiny level. When one effect has
 // several tiers (an upgrade, like 15 -> 25 -> 35), the highest tier reached is used, not the sum.
@@ -13,14 +19,17 @@
 // stat names: atk (attack/damage), def, atkSpeed, maxHp (multiply the stat);
 //             critChance, critDamage, skillCritChance, skillCritDamage, evasion,
 //             pureChance, block (add percentage points);
-//             buffDuration (adds to the duration buff).
+//             buffDuration (adds to the duration buff);
+//             enemyDef (lowers enemy defense, capped at -50%);
+//             spellValue (added into the spell value sum, see spell()).
 //
-// Left out because there is no stat to change: heals, shields, movement speed, enemy debuffs,
-// lifesteal, auto-attack damage, regen, revive and other special rules.
+// Left out because there is no stat to change: heals, shields, movement speed, lifesteal,
+// auto-attack damage, regen, revive and other special rules.
 // Also left out: damage upgrades (Camila D3, Moneta D5).
 
-const timed = (stat, dur, tiers) => ({ stat, dur, tiers });
-const permanent = (stat, tiers) => ({ stat, dur: null, tiers });
+const timed = (stat, dur, tiers, opts = {}) => ({ stat, dur, tiers, scales: !!opts.scales });
+const permanent = (stat, tiers, opts = {}) => ({ stat, dur: null, tiers, scales: !!opts.scales });
+const spell = (tiers) => ({ stat: "spellValue", dur: null, tiers, scales: false });
 
 export const destinyEffects = {
   // Mythic: the second effect exists at D0 and gets upgraded at D3 and D5
@@ -33,15 +42,24 @@ export const destinyEffects = {
 
   // Legendary
   Annie: [timed("evasion", 5, { 3: 10 }), permanent("pureChance", { 5: 5 })],
+  Clarissa: [spell({ 2: 25 }), timed("enemyDef", 7, { 3: 25 })],
   "Elira Noctilum": [timed("atkSpeed", 5, { 3: 10 })],
   Equiria: [timed("atk", 5, { 3: 20 }), permanent("buffDuration", { 5: 20 })],
   Iklyt: [timed("maxHp", 9, { 3: 12 })],
   Lumiera: [permanent("skillCritChance", { 5: 10 })],
   Miyuki: [timed("critDamage", 10, { 3: 50 })],
+  Mori: [timed("enemyDef", 5, { 3: 30 })],
   Ophelia: [timed("block", 4, { 3: 20 })],
   Raven: [permanent("buffDuration", { 5: 20 })],
   Ruby: [permanent("pureChance", { 5: 10 })],
   Siobhan: [timed("critChance", 5, { 3: 10 }), permanent("critChance", { 5: 10 })],
+
+  // Orphie: both effects grow with her spell (scales: true).
+  // TODO: replace the D1 crit damage value (20 is a placeholder) with her real number.
+  Orphie: [
+    permanent("critDamage", { 1: 20 }, { scales: true }),
+    permanent("block", { 3: 20 }, { scales: true }),
+  ],
 
   // Epic
   "Alberta S. Kammer": [permanent("def", { 5: 46.416 })],
@@ -58,10 +76,10 @@ export const destinyEffects = {
   Tara: [timed("evasion", 5, { 3: 10 })],
 };
 
-// The effects in force at a destiny level: [{ stat, dur, value }]
+// The effects in force at a destiny level: [{ stat, dur, value, scales }]
 export const destinyEffectsAt = (name, destiny) =>
-  (destinyEffects[name] ?? []).flatMap(({ stat, dur, tiers }) => {
+  (destinyEffects[name] ?? []).flatMap(({ stat, dur, tiers, scales }) => {
     const reached = Object.keys(tiers).map(Number).filter((t) => t <= destiny);
     if (reached.length === 0) return [];
-    return [{ stat, dur, value: tiers[Math.max(...reached)] }];
+    return [{ stat, dur, value: tiers[Math.max(...reached)], scales }];
   });
