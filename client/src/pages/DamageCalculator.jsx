@@ -118,7 +118,7 @@ function buffEntries(c) {
   const sc = scalingByName[c.name];
   const entries = [];
   if (UNITS[sc.unit]?.buff) {
-    entries.push({ unit: sc.unit, value: scaledValue(c.name, c.level), dur: sc.dur });
+    entries.push({ unit: sc.unit, value: spellValueOf(c), dur: sc.dur });
   }
   for (const e of destinyEffectsAt(c.name, c.destiny)) {
     if (e.stat === "spellValue") continue;
@@ -133,13 +133,15 @@ const destinySpellPct = (c) =>
     .filter((e) => e.stat === "spellValue")
     .reduce((t, e) => t + e.value, 0);
 
-// spell value = base x (1 + (level bonus % + Destiny % + Skill Damage %) / 100)
-// scaledValue already equals base x (1 + level bonus / 100), so add base x (Destiny % + Skill Damage %) / 100.
+// Main skill value for any skill: damage, buff or debuff.
+// value = base x (1 + (level bonus % + Destiny % [+ Skill Damage % on damage skills]) / 100)
+// scaledValue already equals base x (1 + level bonus / 100), so add base x extra / 100.
 // skillDamage is a fraction (20% -> 0.2), so multiply by 100 to get percent points.
 // Level bonus, Destiny and Skill Damage add into ONE sum and multiply once.
 const spellValueOf = (c, skillDamage = 0) => {
   const sc = scalingByName[c.name];
-  return scaledValue(c.name, c.level) + (sc.base * (destinySpellPct(c) + skillDamage * 100)) / 100;
+  const extra = destinySpellPct(c) + (isDamage(sc) ? skillDamage * 100 : 0);
+  return scaledValue(c.name, c.level) + (sc.base * extra) / 100;
 };
 
 // Toggled-on buffs, as { unit, v } with v as a fraction (25% -> 0.25).
@@ -345,9 +347,8 @@ export default function DamageCalculator() {
 
     const rows = comps.map((c) => {
       const sc = scalingByName[c.name];
-      // Damage skills: level bonus, Destiny % and Skill Damage % go into one sum.
-      // Other skills: level scaling only.
-      const value = isDamage(sc) ? spellValueOf(c, after.skillDamage) : scaledValue(c.name, c.level);
+      // Every skill: level bonus and Destiny % go into one sum (damage skills add Skill Damage %).
+      const value = spellValueOf(c, after.skillDamage);
       const entries = buffEntries(c);
       const cooldown = sc.cd / (1 + after.cooldown);
       // Buff duration: the longest timed buff, else the skill's own duration (damage over time).
