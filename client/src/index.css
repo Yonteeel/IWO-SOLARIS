@@ -2409,16 +2409,12 @@ button.btn { cursor: pointer; font: inherit; font-weight: 700; }
   font-weight: 700;
 }
 
+.dmg-shell {
+  zoom: 0.9;
+}
+
 /* =====================================================================
    Divine Mountain calculator: restyle
-   Paste this at the VERY BOTTOM of your CSS file (it must come last).
-
-   It only affects the calculator page, because every rule starts with
-   .dm-calc. That means the Damage calculator, which shares .calc-card,
-   .calc-field and .calc-results, is not touched.
-
-   One-line change in DivineMountainCalculator.jsx:
-     <div className="page page-xl">   ->   <div className="page page-xl dm-calc">
    ===================================================================== */
 
 .dm-calc {
