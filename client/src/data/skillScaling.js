@@ -45,13 +45,15 @@ export const skillScaling = [
   r("Uzura", 700, "dmg", 15, null, 2.5),
   r("Vendetta", 130, "dmgPerSec", 15, 3, 2.5),
   r("Viscosa", 10, "maxHpPct", 20, 5, 1.5),
+  // TODO: add Orphie here: r("Orphie", base, unit, cd, dur, 2.5),
 ];
 
 export const scalingByName = Object.fromEntries(skillScaling.map((s) => [s.name, s]));
 
-// PLACEHOLDER: the sheet implies level 1 -> skill level 1 and level 250 -> skill level 350.
-// Replace with the real girl-level -> skill-level rule.
-export const skillLevelOf = (level) => 1 + ((level - 1) * 349) / (MAX_LEVEL - 1);
+// Skill level from girl level: it starts at 1, most level-ups add 1,
+// and every 10th level (10, 20, ...) adds 5.
+// Level 200 -> 280, level 250 -> 350.
+export const skillLevelOf = (level) => level + 4 * Math.floor(level / 10);
 
 // bonus as a fraction: (perLevel * skillLevel) ^ exponent / 100
 export const skillBonus = (s, level) => Math.pow(s.perLevel * skillLevelOf(level), s.exp) / 100;
