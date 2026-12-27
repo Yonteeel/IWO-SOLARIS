@@ -6,6 +6,7 @@ import { destinyEffectsAt } from "../data/destinyEffects.js";
 import { MAX_LEVEL, scalingByName, skillValue } from "../data/skillScaling.js";
 import { formatNumber, parseNumber } from "../util/divineMountainCalc.js";
 import { stripEffectText } from "../util/effectText.js";
+import { applyPassives, parsePassives } from "../util/classPassives.js";
 
 const MAX_COMPANIONS = 8;
 const TIERS = ["Mythic", "Legendary", "Epic", "Rare"];
@@ -338,8 +339,12 @@ export default function DamageCalculator() {
 
   const available = roster.filter((c) => !comps.some((x) => x.name === c.name));
 
-  const { rows, base, after, destinyDuration, defDebuff, defenseCut } = useMemo(() => {
-    const base = parseStats(stats);
+  const { rows, typed, base, after, destinyDuration, defDebuff, defenseCut, unparsed } = useMemo(() => {
+    // typed = what you entered. base = typed + the class passive of the selected level
+    // (only that level's passive counts, passives from lower levels do not stack).
+    const typed = parseStats(stats);
+    const passives = parsePassives(classRow?.passive);
+    const base = applyPassives(typed, passives.effects);
     const buffs = activeBuffs(comps, base.skillDamage);
     const after = applyBuffs(base, buffs);
     // Some destiny bonuses (Equiria, Raven D5) add to the duration buff.
@@ -392,8 +397,8 @@ export default function DamageCalculator() {
       };
     });
 
-    return { rows, base, after, destinyDuration, defDebuff, defenseCut };
-  }, [stats, comps, durationBonus, enemyCut]);
+    return { rows, typed, base, after, destinyDuration, defDebuff, defenseCut, unparsed: passives.unparsed };
+  }, [stats, comps, durationBonus, enemyCut, classRow]);
 
   return (
     <div className="page page-xl">
@@ -444,6 +449,9 @@ export default function DamageCalculator() {
                 </div>
               ))}
             </dl>
+            {unparsed.length > 0 && (
+              <p className="calc-hint">Passive not applied to stats: {unparsed.join(", ")}</p>
+            )}
           </div>
 
           <div className="calc-card" ref={companionRef}>
@@ -543,7 +551,10 @@ export default function DamageCalculator() {
 
           <aside className="calc-card dmg-stat-card" aria-label="Your Stats">
             <h2>Your Stats</h2>
-            <p className="calc-hint">Type your stats. After buffs shows them with the toggled buffs applied.</p>
+            <p className="calc-hint">
+              Type your stats. The class passive is added to Yours (shown after =), and After buffs
+              adds the toggled companion buffs.
+            </p>
             <div className="dmg-table-wrap dmg-stat-wrap">
               <table className="dmg-table">
                 <thead>
@@ -552,6 +563,7 @@ export default function DamageCalculator() {
                 <tbody>
                   {STATS.map(([key, label, , kind]) => {
                     const changed = Math.abs(after[key] - base[key]) > 1e-9;
+                    const fromPassive = Math.abs(base[key] - typed[key]) > 1e-9;
                     return (
                       <tr key={key}>
                         <th scope="row">{label}</th>
@@ -562,6 +574,11 @@ export default function DamageCalculator() {
                             onChange={(e) => setStat(key, e.target.value)}
                             autoComplete="off"
                           />
+                          {fromPassive && (
+                            <span className="dmg-buffed" title="Includes the class passive">
+                              {" "}= {fmtStat(kind, base[key])}
+                            </span>
+                          )}
                         </td>
                         <td className={changed ? "dmg-buffed" : undefined}>{fmtStat(kind, after[key])}</td>
                       </tr>
