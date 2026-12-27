@@ -122,7 +122,9 @@ function buffEntries(c) {
   }
   for (const e of destinyEffectsAt(c.name, c.destiny)) {
     if (e.stat === "spellValue") continue;
-    entries.push({ unit: e.stat, value: e.value, dur: e.dur });
+    // scales: true -> the effect grows with the spell (level bonus + Destiny sum).
+    const value = e.scales ? e.value * spellMultiplier(c) : e.value;
+    entries.push({ unit: e.stat, value, dur: e.dur });
   }
   return entries;
 }
@@ -142,6 +144,13 @@ const spellValueOf = (c, skillDamage = 0) => {
   const sc = scalingByName[c.name];
   const extra = destinySpellPct(c) + (isDamage(sc) ? skillDamage * 100 : 0);
   return scaledValue(c.name, c.level) + (sc.base * extra) / 100;
+};
+
+// How much the spell has grown: spell value / base = 1 + (level bonus % + Destiny %) / 100.
+// Destiny effects flagged scales: true are multiplied by this (Skill Damage is left out on purpose).
+const spellMultiplier = (c) => {
+  const sc = scalingByName[c.name];
+  return sc.base ? spellValueOf(c) / sc.base : 1;
 };
 
 // Toggled-on buffs, as { unit, v } with v as a fraction (25% -> 0.25).
@@ -169,7 +178,7 @@ function applyBuffs(base, buffs) {
     skillCritDamage: base.skillCritDamage + sum("skillCritDamage"),
     evasion: base.evasion + sum("evasion"),
     pureChance: base.pureChance + sum("pureChance"),
-    block: base.block + sum("block"),
+    block: Math.min(1, base.block + sum("block")), // a chance can't go over 100%
   };
 }
 
