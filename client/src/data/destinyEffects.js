@@ -1,16 +1,14 @@
 // Stat effects that come with a companion's destiny (D0-D5).
 //
-// By default values are FLAT: the companion's level never scales them. Only the main skill
-// value (from skillScaling.js) grows with level.
-//
-// An effect marked { scales: true } is the exception. It is multiplied by how much the
-// companion's spell has grown: 1 + (level bonus % + spell-value Destiny %) / 100.
+// Every effect SCALES with the companion's spell by default: the listed value is multiplied by
+// 1 + (level bonus % + spell-value Destiny %) / 100, the same growth the spell value has.
+// Never scaled: enemyDef, buffDuration and spellValue (caps, durations and the spell sum itself).
 //
 //   timed(stat, seconds, tiers, opts)  a buff that lasts `seconds`
 //   permanent(stat, tiers, opts)       a permanent destiny bonus
 //   spell(tiers)                       Destiny % added into the spell value sum (not a buff)
 //
-// opts = { scales: true } makes the effect grow with the spell.
+// opts = { flat: true } keeps one effect flat (not scaled by level).
 //
 // tiers = { destinyLevel: value }. The value starts at that destiny level. When one effect has
 // several tiers (an upgrade, like 15 -> 25 -> 35), the highest tier reached is used, not the sum.
@@ -27,8 +25,12 @@
 // auto-attack damage, regen, revive and other special rules.
 // Also left out: damage upgrades (Camila D3, Moneta D5).
 
-const timed = (stat, dur, tiers, opts = {}) => ({ stat, dur, tiers, scales: !!opts.scales });
-const permanent = (stat, tiers, opts = {}) => ({ stat, dur: null, tiers, scales: !!opts.scales });
+// Stats that never scale: they are caps, durations or part of the spell sum itself.
+const FLAT_STATS = new Set(["enemyDef", "buffDuration", "spellValue"]);
+const scalesFor = (stat, opts) => !opts.flat && !FLAT_STATS.has(stat);
+
+const timed = (stat, dur, tiers, opts = {}) => ({ stat, dur, tiers, scales: scalesFor(stat, opts) });
+const permanent = (stat, tiers, opts = {}) => ({ stat, dur: null, tiers, scales: scalesFor(stat, opts) });
 const spell = (tiers) => ({ stat: "spellValue", dur: null, tiers, scales: false });
 
 export const destinyEffects = {
@@ -54,12 +56,9 @@ export const destinyEffects = {
   Ruby: [permanent("pureChance", { 5: 10 })],
   Siobhan: [timed("critChance", 5, { 3: 10 }), permanent("critChance", { 5: 10 })],
 
-  // Orphie: both effects grow with her spell (scales: true).
+  // Orphie (needs an entry in skillScaling.js too).
   // TODO: replace the D1 crit damage value (20 is a placeholder) with her real number.
-  Orphie: [
-    permanent("critDamage", { 1: 20 }, { scales: true }),
-    permanent("block", { 3: 20 }, { scales: true }),
-  ],
+  Orphie: [permanent("critDamage", { 1: 20 }), permanent("block", { 3: 20 })],
 
   // Epic
   "Alberta S. Kammer": [permanent("def", { 5: 46.416 })],
