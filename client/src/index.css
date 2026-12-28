@@ -3457,10 +3457,28 @@ button.btn { cursor: pointer; font: inherit; font-weight: 700; }
 /* ---------- dungeon rows (keys + level side by side) ---------- */
 
 .res-dungeon {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.6rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5rem;
+  gap: 0.4rem 0.6rem;
+  align-items: end;
+  margin-bottom: 0.9rem;
 }
+
+.res-dungeon .res-field {
+  margin-bottom: 0;
+}
+
+.res-dungeon .res-field label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.res-dungeon select,
+.res-dungeon input {
+  height: 2.55rem; /* keeps dropdown and Level box identical height */
+}
+
 
 .res-dungeon > .res-field:first-child {
   flex: 1;
