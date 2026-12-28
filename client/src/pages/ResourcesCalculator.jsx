@@ -11,7 +11,8 @@ const PASS_DAYS = { normal: 27, weekly_divine_mountain: 7, astral_arena: 7 };
 const BOARD_DAYS = 7; // every leaderboard pays out weekly (Astral Arena too)
 const DAY_PRESETS = [7, 27, 30];
 const DEFAULT_DAYS = "30";
-const DAILY_TICKET_POINTS = 1; // Summoning Points from the daily ticket, once a day
+// What the daily check-in gives, once a day.
+const DAILY_CHECK_IN = { "Summoning Points": 1, Hammer: 50, "Pet Ticket": 1 };
 // true: guaranteedRewards are given for EACH key used. false: once per day if you run the dungeon at all.
 const DUNGEON_REWARD_PER_KEY = true;
 // Every full 100 levels adds +1 to each guaranteed reward: levels 1-100 = +0, 101-200 = +1, 201-300 = +2.
@@ -77,6 +78,16 @@ function ResetButton({ onClick, disabled, label, all = false }) {
   );
 }
 
+function CheckField({ label, checked, onChange }) {
+  const id = useId();
+  return (
+    <label className="res-check" htmlFor={id}>
+      <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span>{label}</span>
+    </label>
+  );
+}
+
 function NumberField({ label, value, onChange }) {
   const id = useId();
   return (
@@ -101,13 +112,14 @@ export default function ResourceCalculator() {
   const [quests, setQuests] = useState({});
   const [passes, setPasses] = useState({});
   const [boards, setBoards] = useState({});
-  const [ticket, setTicket] = useState("no");
+  const [checkIn, setCheckIn] = useState(false);
   const [dungeons, setDungeons] = useState({});
   const [levels, setLevels] = useState({});
 
   const setIn = (setter) => (key, value) => setter((prev) => ({ ...prev, [key]: value }));
   const setQuest = setIn(setQuests);
-  const setPass = setIn(setPasses);
+  const setPassTrack = (key, track, checked) =>
+    setPasses((prev) => ({ ...prev, [key]: { ...(prev[key] ?? {}), [track]: checked } }));
   const setBoard = setIn(setBoards);
   const setDungeon = setIn(setDungeons);
   const setLevel = setIn(setLevels);
@@ -117,7 +129,7 @@ export default function ResourceCalculator() {
   const resetPasses = () => setPasses({});
   const resetBoards = () => setBoards({});
   const resetDaily = () => {
-    setTicket("no");
+    setCheckIn(false);
     setDungeons({});
     setLevels({});
   };
@@ -131,10 +143,10 @@ export default function ResourceCalculator() {
   };
 
   const hasQuests = Object.values(quests).some((v) => v !== "");
-  const hasPasses = Object.values(passes).some((v) => v !== "none");
+  const hasPasses = Object.values(passes).some((v) => v.free || v.premium);
   const hasBoards = Object.values(boards).some((v) => v !== "");
   const hasDaily =
-    ticket !== "no" ||
+    checkIn ||
     Object.values(dungeons).some((v) => v !== "0") ||
     Object.values(levels).some((v) => v !== "1");
   const hasDays = days !== DEFAULT_DAYS;
@@ -156,13 +168,8 @@ export default function ResourceCalculator() {
       });
     }
 
-    if (ticket === "yes") {
-      list.push({
-        id: "daily-ticket",
-        label: "Daily ticket",
-        days: 1,
-        items: { "Summoning Points": DAILY_TICKET_POINTS },
-      });
+    if (checkIn) {
+      list.push({ id: "daily-check-in", label: "Daily check-in", days: 1, items: { ...DAILY_CHECK_IN } });
     }
 
     for (const [key, dungeon] of Object.entries(DUNGEON_REWARDS)) {
@@ -184,13 +191,15 @@ export default function ResourceCalculator() {
     }
 
     for (const [key, pass] of Object.entries(BATTLE_PASSES)) {
-      const choice = passes[key] ?? "none";
-      if (choice === "none") continue;
-      const items = addItems({}, pass.free);
-      if (choice === "both") addItems(items, pass.premium);
+      const track = passes[key] ?? {};
+      if (!track.free && !track.premium) continue;
+      const items = {};
+      if (track.free) addItems(items, pass.free);
+      if (track.premium) addItems(items, pass.premium);
+      const tracks = [track.free && "free", track.premium && "premium"].filter(Boolean).join(" + ");
       list.push({
         id: `pass-${key}`,
-        label: `${pass.label} (${choice === "both" ? "free + premium" : "free"})`,
+        label: `${pass.label} (${tracks})`,
         days: PASS_DAYS[key] ?? 7,
         items,
       });
@@ -208,7 +217,7 @@ export default function ResourceCalculator() {
     }
 
     return list;
-  }, [quests, passes, boards, ticket, dungeons, levels]);
+  }, [quests, passes, boards, checkIn, dungeons, levels]);
 
   // Average income per day for each item, summed over every source.
   const totals = useMemo(() => {
@@ -269,14 +278,11 @@ export default function ResourceCalculator() {
               <ResetButton label="Reset daily" onClick={resetDaily} disabled={!hasDaily} />
             </div>
             <p className="res-hint">
-              The daily ticket gives {DAILY_TICKET_POINTS} Summoning Points a day. Pick how many keys you
+              The daily check-in gives {itemsText(DAILY_CHECK_IN)} a day. Pick how many keys you
               spend in each dungeon every day and your dungeon level. Every {DUNGEON_LEVEL_STEP} levels adds
               +1 to each guaranteed reward (level {DUNGEON_LEVEL_STEP + 1} = +1).
             </p>
-            <SelectField label="Daily ticket (every day)" value={ticket} onChange={setTicket}>
-              <option value="no">Not claiming</option>
-              <option value="yes">Claim every day</option>
-            </SelectField>
+            <CheckField label="Daily check-in (every day)" checked={checkIn} onChange={setCheckIn} />
             {Object.entries(DUNGEON_REWARDS).map(([key, dungeon]) => (
               <div key={key} className="res-dungeon">
                 <SelectField
@@ -300,18 +306,25 @@ export default function ResourceCalculator() {
               <h2>Battle Passes</h2>
               <ResetButton label="Reset battle passes" onClick={resetPasses} disabled={!hasPasses} />
             </div>
-            <p className="res-hint">The premium track is added on top of the free track.</p>
+            <p className="res-hint">Tick the tracks you claim. Premium rewards are added on top of the free ones.</p>
             {Object.entries(BATTLE_PASSES).map(([key, pass]) => (
-              <SelectField
-                key={key}
-                label={`${pass.label} (every ${PASS_DAYS[key] ?? 7} days)`}
-                value={passes[key] ?? "none"}
-                onChange={(v) => setPass(key, v)}
-              >
-                <option value="none">Not playing</option>
-                <option value="free">Free track</option>
-                <option value="both">Free + premium</option>
-              </SelectField>
+              <div key={key} className="res-check-group">
+                <p className="res-check-title">
+                  {pass.label} (every {PASS_DAYS[key] ?? 7} days)
+                </p>
+                <div className="res-checks">
+                  <CheckField
+                    label="Free track"
+                    checked={!!passes[key]?.free}
+                    onChange={(v) => setPassTrack(key, "free", v)}
+                  />
+                  <CheckField
+                    label="Premium track"
+                    checked={!!passes[key]?.premium}
+                    onChange={(v) => setPassTrack(key, "premium", v)}
+                  />
+                </div>
+              </div>
             ))}
           </div>
 
