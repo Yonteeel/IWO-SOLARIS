@@ -3447,3 +3447,27 @@ button.btn { cursor: pointer; font: inherit; font-weight: 700; }
   background: color-mix(in srgb, var(--res-accent) 26%, transparent);
   border-color: var(--res-accent);
 }
+
+/* ---------- top row with any number of cards ---------- */
+
+.res-grid-cards {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+/* ---------- dungeon rows (keys + level side by side) ---------- */
+
+.res-dungeon {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+
+.res-dungeon > .res-field:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.res-field-level {
+  width: 5rem;
+  flex: none;
+}

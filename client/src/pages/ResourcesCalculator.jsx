@@ -2,6 +2,7 @@ import { useId, useMemo, useState } from "react";
 import { BATTLE_PASSES } from "../data/resource/battlePass.js";
 import { LEADERBOARD_REWARDS } from "../data/resource/eventLeaderboard.js";
 import { QUEST_MILESTONE_REWARDS } from "../data/resource/task.js";
+import { DUNGEON_REWARDS } from "../data/resource/dungeon.js";
 import { formatNumber } from "../util/divineMountainCalc.js";
 
 // How many days one cycle of each source lasts. Change these if the game changes.
@@ -10,6 +11,11 @@ const PASS_DAYS = { normal: 27, weekly_divine_mountain: 7, astral_arena: 7 };
 const BOARD_DAYS = 7; // every leaderboard pays out weekly (Astral Arena too)
 const DAY_PRESETS = [7, 27, 30];
 const DEFAULT_DAYS = "30";
+const DAILY_TICKET_POINTS = 1; // Summoning Points from the daily ticket, once a day
+// true: guaranteedRewards are given for EACH key used. false: once per day if you run the dungeon at all.
+const DUNGEON_REWARD_PER_KEY = true;
+// Every full 100 levels adds +1 to each guaranteed reward: levels 1-100 = +0, 101-200 = +1, 201-300 = +2.
+const DUNGEON_LEVEL_STEP = 100;
 
 // ---------- helpers ----------
 
@@ -25,6 +31,9 @@ function addItems(target, items) {
   }
   return target;
 }
+
+const dungeonLevel = (v) => Math.max(1, Math.floor(Number(v)) || 1);
+const levelBonus = (level) => Math.floor((level - 1) / DUNGEON_LEVEL_STEP);
 
 const itemsText = (items) =>
   Object.entries(items)
@@ -68,6 +77,22 @@ function ResetButton({ onClick, disabled, label, all = false }) {
   );
 }
 
+function NumberField({ label, value, onChange }) {
+  const id = useId();
+  return (
+    <div className="res-field res-field-level">
+      <label htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        autoComplete="off"
+        inputMode="numeric"
+      />
+    </div>
+  );
+}
+
 // ---------- component ----------
 
 export default function ResourceCalculator() {
@@ -76,27 +101,42 @@ export default function ResourceCalculator() {
   const [quests, setQuests] = useState({});
   const [passes, setPasses] = useState({});
   const [boards, setBoards] = useState({});
+  const [ticket, setTicket] = useState("no");
+  const [dungeons, setDungeons] = useState({});
+  const [levels, setLevels] = useState({});
 
   const setIn = (setter) => (key, value) => setter((prev) => ({ ...prev, [key]: value }));
   const setQuest = setIn(setQuests);
   const setPass = setIn(setPasses);
   const setBoard = setIn(setBoards);
+  const setDungeon = setIn(setDungeons);
+  const setLevel = setIn(setLevels);
 
   // Reset one card, or everything.
   const resetQuests = () => setQuests({});
   const resetPasses = () => setPasses({});
   const resetBoards = () => setBoards({});
+  const resetDaily = () => {
+    setTicket("no");
+    setDungeons({});
+    setLevels({});
+  };
   const resetDays = () => setDays(DEFAULT_DAYS);
   const resetAll = () => {
     resetQuests();
     resetPasses();
     resetBoards();
+    resetDaily();
     resetDays();
   };
 
   const hasQuests = Object.values(quests).some((v) => v !== "");
   const hasPasses = Object.values(passes).some((v) => v !== "none");
   const hasBoards = Object.values(boards).some((v) => v !== "");
+  const hasDaily =
+    ticket !== "no" ||
+    Object.values(dungeons).some((v) => v !== "0") ||
+    Object.values(levels).some((v) => v !== "1");
   const hasDays = days !== DEFAULT_DAYS;
 
   const span = Math.max(0, Number(String(days).replace(",", ".")) || 0);
@@ -113,6 +153,33 @@ export default function ResourceCalculator() {
         label: `${quest.label} (chest ${reached})`,
         days: QUEST_DAYS[key],
         items: questItems(quest, Number(reached)),
+      });
+    }
+
+    if (ticket === "yes") {
+      list.push({
+        id: "daily-ticket",
+        label: "Daily ticket",
+        days: 1,
+        items: { "Summoning Points": DAILY_TICKET_POINTS },
+      });
+    }
+
+    for (const [key, dungeon] of Object.entries(DUNGEON_REWARDS)) {
+      const keys = Number(dungeons[key] ?? 0);
+      if (!keys) continue;
+      const level = dungeonLevel(levels[key]);
+      const bonus = levelBonus(level);
+      const times = DUNGEON_REWARD_PER_KEY ? keys : 1;
+      const items = {};
+      for (const [name, amount] of Object.entries(dungeon.guaranteedRewards)) {
+        items[name] = (amount + bonus) * times;
+      }
+      list.push({
+        id: `dungeon-${key}`,
+        label: `${dungeon.label} (level ${level}, ${keys} key${keys > 1 ? "s" : ""} a day)`,
+        days: 1,
+        items,
       });
     }
 
@@ -141,7 +208,7 @@ export default function ResourceCalculator() {
     }
 
     return list;
-  }, [quests, passes, boards]);
+  }, [quests, passes, boards, ticket, dungeons, levels]);
 
   // Average income per day for each item, summed over every source.
   const totals = useMemo(() => {
@@ -167,12 +234,12 @@ export default function ResourceCalculator() {
           all
           label="Reset everything"
           onClick={resetAll}
-          disabled={!(hasQuests || hasPasses || hasBoards || hasDays)}
+          disabled={!(hasQuests || hasPasses || hasBoards || hasDaily || hasDays)}
         />
       </div>
 
       <section className="res-shell">
-        <div className="res-grid res-grid-3">
+        <div className="res-grid res-grid-cards">
           <div className="res-card">
             <div className="res-card-head">
               <h2>Quests</h2>
@@ -193,6 +260,38 @@ export default function ResourceCalculator() {
                   <option key={points} value={points}>Chest at {points} points</option>
                 ))}
               </SelectField>
+            ))}
+          </div>
+
+          <div className="res-card">
+            <div className="res-card-head">
+              <h2>Daily</h2>
+              <ResetButton label="Reset daily" onClick={resetDaily} disabled={!hasDaily} />
+            </div>
+            <p className="res-hint">
+              The daily ticket gives {DAILY_TICKET_POINTS} Summoning Points a day. Pick how many keys you
+              spend in each dungeon every day and your dungeon level. Every {DUNGEON_LEVEL_STEP} levels adds
+              +1 to each guaranteed reward (level {DUNGEON_LEVEL_STEP + 1} = +1).
+            </p>
+            <SelectField label="Daily ticket (every day)" value={ticket} onChange={setTicket}>
+              <option value="no">Not claiming</option>
+              <option value="yes">Claim every day</option>
+            </SelectField>
+            {Object.entries(DUNGEON_REWARDS).map(([key, dungeon]) => (
+              <div key={key} className="res-dungeon">
+                <SelectField
+                  label={`${dungeon.label} (${dungeon.keysPerDay} keys a day)`}
+                  value={dungeons[key] ?? "0"}
+                  onChange={(v) => setDungeon(key, v)}
+                >
+                  {Array.from({ length: dungeon.keysPerDay + 1 }, (_, n) => (
+                    <option key={n} value={String(n)}>
+                      {n === 0 ? "Not running" : `${n} key${n > 1 ? "s" : ""} a day`}
+                    </option>
+                  ))}
+                </SelectField>
+                <NumberField label="Level" value={levels[key] ?? "1"} onChange={(v) => setLevel(key, v)} />
+              </div>
             ))}
           </div>
 
