@@ -23,6 +23,7 @@ import ExpeditionAnvil from "./pages/ExpeditionAnvil.jsx";
 import Altar from "./pages/Altar.jsx";
 import Artifacts from "./pages/Artifact.jsx";
 import ResourcesCalculator from "./pages/ResourcesCalculator.jsx";
+import GuildForgeCalculator from "./pages/GuildForgeCalculator.jsx";
 
 
 // Pages that have real content. Everything else shows a placeholder.
@@ -42,6 +43,7 @@ const pages = {
   "resources/astra-arena-altar" : <Altar/>,
   "resources/artifacts" : <Artifacts/>,
   "resources/resources-calculator" : <ResourcesCalculator/>,
+  "resources/guild-forge-calculator" : <ResourcesCalculator/>,
 
 };
 

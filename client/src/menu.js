@@ -48,6 +48,7 @@ export const menu = [
       {label: "Astral Arena Altar", path: "resources/astra-arena-altar"},
       {label: "Artifacts", path: "resources/artifacts"},
       {label: "Resources Calculator", path: "resources/resources-calculator"},
+      {label: "Guild Forge Calculator", path: "resources/guild-forge-calculator"},
     ],
   },
   {

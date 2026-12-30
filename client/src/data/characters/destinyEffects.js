@@ -27,7 +27,7 @@
 // Also left out: damage upgrades (Camila D3, Moneta D5).
 
 // Stats that never scale: they are caps, durations or part of the spell sum itself.
-import { parseEffectText } from "../util/effectText.js";
+import { parseEffectText } from "../../util/effectText.js";
 
 const FLAT_STATS = new Set(["enemyDef", "buffDuration", "spellValue"]);
 const scalesFor = (stat, opts) => !opts.flat && !FLAT_STATS.has(stat);
