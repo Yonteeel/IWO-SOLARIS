@@ -24,6 +24,7 @@ import Altar from "./pages/Altar.jsx";
 import Artifacts from "./pages/Artifact.jsx";
 import ResourcesCalculator from "./pages/ResourcesCalculator.jsx";
 import GuildForgeCalculator from "./pages/GuildForgeCalculator.jsx";
+import MMRCalculator from "./pages/mmrCalculator.jsx";
 
 
 // Pages that have real content. Everything else shows a placeholder.
@@ -44,6 +45,7 @@ const pages = {
   "resources/artifacts" : <Artifacts/>,
   "resources/resources-calculator" : <ResourcesCalculator/>,
   "resources/guild-forge-calculator" : <GuildForgeCalculator/>,
+  "resources/mmr-calculator" : <MMRCalculator/>,
 
 };
 

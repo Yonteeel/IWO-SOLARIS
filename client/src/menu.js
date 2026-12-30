@@ -49,6 +49,7 @@ export const menu = [
       {label: "Artifacts", path: "resources/artifacts"},
       {label: "Resources Calculator", path: "resources/resources-calculator"},
       {label: "Guild Forge Calculator", path: "resources/guild-forge-calculator"},
+      {label: "MMR Calculator", path: "resources/mmr-calculator"},
     ],
   },
   {
