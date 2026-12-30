@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { characters } from "../data/character.js"; // adjust path/name to your data file
+import { characters } from "../data/characters/character"; // adjust path/name to your data file
 
 const DEFAULT_ROWS = ["S", "A", "B", "C", "D"].map((t) => ({ id: t, label: t }));
 const ROW_COLORS = ["#fecaca", "#fed7aa", "#fde68a", "#bbf7d0", "#bfdbfe", "#e9d5ff", "#fbcfe8"];

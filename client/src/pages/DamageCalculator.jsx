@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { characters } from "../data/characters/character.js";
 import CharacterCell from "../components/CharacterCell.jsx";
-import { classGroups, trees } from "../data/characters/classSkills";
+import { classGroups, trees } from "../data/classSkills";
 import { destinyEffectsAt } from "../data/characters/destinyEffects.js";
 import { MAX_LEVEL, scalingByName, skillValue } from "../data/characters/skillScaling.js";
 import { formatNumber, parseNumber } from "../util/divineMountainCalc.js";
