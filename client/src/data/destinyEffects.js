@@ -50,8 +50,9 @@ const fromText = (text, destiny, opts = {}) =>
     );
 
 // Every character gets these, on top of their own effects below.
-// Skill power = spell-value Destiny %: D1 +25%, D4 +75% total (25 from D1 + 50 from D4).
-const COMMON_EFFECTS = [spell({ 1: 25, 4: 75 })];
+// Skill power = spell-value Destiny %. Only D2 and D4 give it, and the two add together:
+// D2 gives +25%, D4 gives +50% more, so a total of +75% from D4 on (D3 and D5 add nothing new).
+const COMMON_EFFECTS = [spell({ 2: 25 }), spell({ 4: 50 })];
 
 export const destinyEffects = {
   // Mythic: the second effect exists at D0 and gets upgraded at D3 and D5
@@ -64,7 +65,7 @@ export const destinyEffects = {
 
   // Legendary
   Annie: [timed("evasion", 5, { 3: 10 }), permanent("pureChance", { 5: 5 })],
-  Clarissa: [spell({ 2: 25 }), timed("enemyDef", 7, { 3: 25 })],
+  Clarissa: [timed("enemyDef", 7, { 3: 25 })], // her D2 +25 is the common skill power above
   "Elira Noctilum": [timed("atkSpeed", 5, { 3: 10 })],
   Equiria: [timed("atk", 5, { 3: 20 }), permanent("buffDuration", { 5: 20 })],
   Iklyt: [timed("maxHp", 9, { 3: 12 })],
