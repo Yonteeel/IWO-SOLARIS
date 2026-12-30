@@ -47,12 +47,12 @@ function loadSaved() {
 
 // ---------- small components ----------
 
-// Small box to type a star count. The draft keeps what you type (even an empty box)
+// Round box to type a star count (2 digits). The draft keeps what you type, even an empty box,
 // until you leave the field, then it shows the real value again.
 function StarInput({ name, stars, onSet }) {
   const [draft, setDraft] = useState(null);
   const change = (text) => {
-    const digits = text.replace(/\D/g, "").slice(0, 3);
+    const digits = text.replace(/\D/g, "").slice(0, 2);
     if (digits === "") {
       setDraft("");
       return;
@@ -62,19 +62,19 @@ function StarInput({ name, stars, onSet }) {
     onSet(n);
   };
   return (
-    <label className="mm-star-input">
-      <span aria-hidden="true">&#9733;</span>
-      <input
-        value={draft ?? String(stars)}
-        onChange={(e) => change(e.target.value)}
-        onFocus={(e) => e.target.select()}
-        onBlur={() => setDraft(null)}
-        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-        inputMode="numeric"
-        autoComplete="off"
-        aria-label={`${name} stars`}
-      />
-    </label>
+    <input
+      className="mm-star-input"
+      value={draft ?? String(stars)}
+      onChange={(e) => change(e.target.value)}
+      onFocus={(e) => e.target.select()}
+      onBlur={() => setDraft(null)}
+      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+      inputMode="numeric"
+      maxLength={2}
+      autoComplete="off"
+      title="Type the star count"
+      aria-label={`${name} stars`}
+    />
   );
 }
 
@@ -98,7 +98,14 @@ function CharacterCard({ name, weight, stars, onToggle, onStars, onSetStars }) {
             >
               &minus;
             </button>
-            <StarInput name={name} stars={stars} onSet={onSetStars} />
+            <span className="mm-rating" role="img" aria-label={`${stars} stars`}>
+              <span className="mm-pips" aria-hidden="true">
+                {Array.from({ length: PIP_STARS }, (_, i) => (
+                  <span key={i} className={i < stars ? "is-on" : undefined}>&#9733;</span>
+                ))}
+              </span>
+              {stars > PIP_STARS && <span className="mm-extra">+{stars - PIP_STARS}</span>}
+            </span>
             <button
               type="button"
               aria-label={`Add a star to ${name}`}
@@ -108,17 +115,12 @@ function CharacterCard({ name, weight, stars, onToggle, onStars, onSetStars }) {
               +
             </button>
           </div>
-          <p className="mm-points">
-            <strong>{fmt((stars + 1) * weight)}</strong> pts
-          </p>
-          <span className="mm-rating" role="img" aria-label={`${stars} stars`}>
-            <span className="mm-pips" aria-hidden="true">
-              {Array.from({ length: PIP_STARS }, (_, i) => (
-                <span key={i} className={i < stars ? "is-on" : undefined}>&#9733;</span>
-              ))}
-            </span>
-            {stars > PIP_STARS && <span className="mm-extra">+{stars - PIP_STARS}</span>}
-          </span>
+          <div className="mm-card-edit">
+            <StarInput name={name} stars={stars} onSet={onSetStars} />
+            <p className="mm-points">
+              <strong>{fmt((stars + 1) * weight)}</strong> pts
+            </p>
+          </div>
         </div>
       )}
     </div>
