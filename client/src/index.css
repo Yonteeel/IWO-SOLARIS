@@ -3806,3 +3806,437 @@ button.btn { cursor: pointer; font: inherit; font-weight: 700; }
 .gf-table tbody tr.is-current th {
   color: var(--gf-accent);
 }
+
+/* MMR Calculator. Paste into your parent CSS file; every rule is scoped to .mm-page.
+   Colors come from the page text color (currentColor), so it works in light and dark themes.
+   To use your own theme, set --mm-accent (and the others) on .mm-page. */
+
+.mm-page {
+  --mm-accent: var(--accent, #5b8def);
+  --mm-star: #f5b301;
+  --mm-border: color-mix(in srgb, currentColor 14%, transparent);
+  --mm-surface: color-mix(in srgb, currentColor 4%, transparent);
+  --mm-surface-2: color-mix(in srgb, currentColor 8%, transparent);
+  --mm-radius: 14px;
+}
+
+.mm-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- tier colors ---------- */
+
+.mm-tier[data-tier="Mythic"],
+.mm-table tr[data-tier="Mythic"] { --mm-tier: #e5484d; }
+.mm-tier[data-tier="Legendary"],
+.mm-table tr[data-tier="Legendary"] { --mm-tier: #f5a524; }
+.mm-tier[data-tier="Epic"],
+.mm-table tr[data-tier="Epic"] { --mm-tier: #9b59d0; }
+.mm-tier[data-tier="Rare"],
+.mm-table tr[data-tier="Rare"] { --mm-tier: #3e8ef7; }
+
+/* ---------- layout ---------- */
+
+.mm-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  grid-template-areas: "main side";
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.mm-main { grid-area: main; min-width: 0; }
+.mm-side { grid-area: side; position: sticky; top: 1rem; }
+
+@media (max-width: 960px) {
+  .mm-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "side" "main";
+  }
+  .mm-side { position: static; }
+}
+
+/* ---------- toolbar ---------- */
+
+.mm-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.mm-search {
+  flex: 1 1 14rem;
+}
+
+.mm-search input,
+.mm-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.6rem 0.8rem;
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--mm-border);
+  border-radius: 10px;
+  background: var(--mm-surface-2);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.mm-search input:focus-visible,
+.mm-field input:focus-visible {
+  outline: none;
+  border-color: var(--mm-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mm-accent) 30%, transparent);
+}
+
+.mm-segment {
+  display: inline-flex;
+  padding: 0.2rem;
+  border: 1px solid var(--mm-border);
+  border-radius: 999px;
+  background: var(--mm-surface);
+}
+
+.mm-segment button {
+  appearance: none;
+  padding: 0.4rem 0.95rem;
+  font: inherit;
+  font-size: 0.85rem;
+  color: inherit;
+  cursor: pointer;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+}
+
+.mm-segment button:hover:not(.is-active) {
+  background: var(--mm-surface-2);
+}
+
+.mm-segment button.is-active {
+  font-weight: 700;
+  background: color-mix(in srgb, var(--mm-accent) 22%, transparent);
+}
+
+.mm-segment button:focus-visible,
+.mm-tier-actions button:focus-visible,
+.mm-card-main:focus-visible,
+.mm-stepper button:focus-visible,
+.mm-reset:focus-visible {
+  outline: 2px solid var(--mm-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- tiers ---------- */
+
+.mm-tier {
+  margin-bottom: 1.75rem;
+}
+
+.mm-tier-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 2px solid color-mix(in srgb, var(--mm-tier) 60%, transparent);
+}
+
+.mm-tier-head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--mm-tier);
+}
+
+.mm-tier-meta {
+  flex: 1;
+  font-size: 0.82rem;
+  opacity: 0.65;
+}
+
+.mm-tier-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.mm-tier-actions button {
+  appearance: none;
+  padding: 0.3rem 0.7rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+  border: 1px solid var(--mm-border);
+  border-radius: 999px;
+  background: transparent;
+  transition: background 0.15s;
+}
+
+.mm-tier-actions button:hover {
+  background: var(--mm-surface-2);
+}
+
+/* ---------- character cards ---------- */
+
+.mm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0.75rem;
+}
+
+.mm-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--mm-border);
+  border-radius: 12px;
+  background: var(--mm-surface);
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.mm-card.is-owned {
+  border-color: var(--mm-tier);
+  background: color-mix(in srgb, var(--mm-tier) 10%, transparent);
+}
+
+.mm-card-main {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.75rem 0.85rem;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+}
+
+.mm-card-main:hover {
+  background: var(--mm-surface-2);
+}
+
+.mm-card:not(.is-owned) .mm-card-main > :first-child {
+  opacity: 0.45;
+  filter: grayscale(0.85);
+}
+
+.mm-status {
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  opacity: 0.6;
+}
+
+.mm-card.is-owned .mm-status {
+  color: var(--mm-tier);
+  opacity: 1;
+}
+
+.mm-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.85rem 0.7rem;
+  border-top: 1px solid var(--mm-border);
+}
+
+.mm-stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.mm-stepper button {
+  appearance: none;
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  font: inherit;
+  font-size: 1.05rem;
+  line-height: 1;
+  color: inherit;
+  cursor: pointer;
+  border: 1px solid var(--mm-border);
+  border-radius: 8px;
+  background: var(--mm-surface-2);
+}
+
+.mm-stepper button:hover:not(:disabled) {
+  border-color: var(--mm-tier);
+}
+
+.mm-stepper button:disabled {
+  cursor: default;
+  opacity: 0.3;
+}
+
+.mm-pips {
+  display: inline-flex;
+  font-size: 0.95rem;
+  letter-spacing: -0.05em;
+}
+
+.mm-pips span {
+  opacity: 0.25;
+}
+
+.mm-pips span.is-on {
+  color: var(--mm-star);
+  opacity: 1;
+}
+
+.mm-points {
+  margin: 0;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  opacity: 0.75;
+}
+
+.mm-points strong {
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.mm-empty {
+  padding: 2rem 0;
+  text-align: center;
+  opacity: 0.65;
+}
+
+/* ---------- summary panel ---------- */
+
+.mm-summary {
+  padding: 1.25rem 1.35rem 1.35rem;
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius);
+  background: var(--mm-surface);
+}
+
+.mm-summary h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.mm-summary h2::before {
+  content: "";
+  width: 4px;
+  height: 1.05em;
+  border-radius: 2px;
+  background: var(--mm-accent);
+}
+
+.mm-total {
+  margin: 0.6rem 0 0.1rem;
+  font-size: 2.6rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--mm-accent);
+}
+
+.mm-formula {
+  margin: 0 0 1.1rem;
+  font-size: 0.82rem;
+  opacity: 0.65;
+}
+
+.mm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 1.1rem;
+}
+
+.mm-field label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0.8;
+}
+
+.mm-field small {
+  font-size: 0.76rem;
+  opacity: 0.6;
+}
+
+.mm-table {
+  width: 100%;
+  margin-bottom: 1.1rem;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.mm-table th,
+.mm-table td {
+  padding: 0.45rem 0.4rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.mm-table th:first-child {
+  text-align: left;
+}
+
+.mm-table thead th {
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+
+.mm-table tbody tr {
+  border-top: 1px solid var(--mm-border);
+}
+
+.mm-table tbody th {
+  font-weight: 700;
+  color: var(--mm-tier);
+}
+
+.mm-table tfoot tr {
+  border-top: 2px solid var(--mm-border);
+  font-weight: 700;
+}
+
+.mm-reset {
+  appearance: none;
+  width: 100%;
+  padding: 0.6rem 1rem;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+  border: 1px solid var(--mm-accent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mm-accent) 14%, transparent);
+  transition: background 0.15s, opacity 0.15s;
+}
+
+.mm-reset:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--mm-accent) 26%, transparent);
+}
+
+.mm-reset:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
