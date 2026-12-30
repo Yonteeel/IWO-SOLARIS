@@ -11,7 +11,8 @@ const TIERS = [
   { name: "Epic", weight: 8 },
   { name: "Rare", weight: 2 },
 ];
-const MAX_STARS = 5; // highest star level a girl can have. Change this if the game goes higher.
+const PIP_STARS = 5; // stars drawn on a card. Stars above this show as +1, +2... beside them.
+const MAX_STARS = 99; // the + button stops here
 const REBIRTH_BONUS = 0.02;
 const FILTERS = [
   ["all", "All"],
@@ -66,10 +67,13 @@ function CharacterCard({ name, weight, stars, onToggle, onStars }) {
             >
               &minus;
             </button>
-            <span className="mm-pips" role="img" aria-label={`${stars} stars`}>
-              {Array.from({ length: MAX_STARS }, (_, i) => (
-                <span key={i} className={i < stars ? "is-on" : undefined}>&#9733;</span>
-              ))}
+            <span className="mm-rating" role="img" aria-label={`${stars} stars`}>
+              <span className="mm-pips" aria-hidden="true">
+                {Array.from({ length: PIP_STARS }, (_, i) => (
+                  <span key={i} className={i < stars ? "is-on" : undefined}>&#9733;</span>
+                ))}
+              </span>
+              {stars > PIP_STARS && <span className="mm-extra">+{stars - PIP_STARS}</span>}
             </span>
             <button
               type="button"
@@ -118,13 +122,13 @@ export default function MmrCalculator() {
   const changeStars = (name, delta) =>
     setOwned((prev) => ({ ...prev, [name]: clampStars((prev[name] ?? 0) + delta) }));
 
-  // mode: "own" keeps the stars you already set, "max" sets every girl to max stars, "clear" removes them.
+  // mode: "own" keeps the stars you already set, "max" sets every girl to 5 stars, "clear" removes them.
   const bulk = (tier, mode) =>
     setOwned((prev) => {
       const next = { ...prev };
       for (const c of characters.filter((x) => x.tier === tier)) {
         if (mode === "clear") delete next[c.name];
-        else if (mode === "max") next[c.name] = MAX_STARS;
+        else if (mode === "max") next[c.name] = PIP_STARS;
         else if (!(c.name in next)) next[c.name] = 0;
       }
       return next;
@@ -215,7 +219,7 @@ export default function MmrCalculator() {
                   </span>
                   <div className="mm-tier-actions">
                     <button type="button" onClick={() => bulk(tier, "own")}>Own all</button>
-                    <button type="button" onClick={() => bulk(tier, "max")}>Max stars</button>
+                    <button type="button" onClick={() => bulk(tier, "max")}>{PIP_STARS} stars</button>
                     <button type="button" onClick={() => bulk(tier, "clear")}>Clear</button>
                   </div>
                 </div>

@@ -4048,6 +4048,7 @@ button.btn { cursor: pointer; font: inherit; font-weight: 700; }
 
 .mm-card-foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
@@ -4085,10 +4086,27 @@ button.btn { cursor: pointer; font: inherit; font-weight: 700; }
   opacity: 0.3;
 }
 
+.mm-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
 .mm-pips {
   display: inline-flex;
   font-size: 0.95rem;
   letter-spacing: -0.05em;
+}
+
+.mm-extra {
+  padding: 0.05rem 0.4rem;
+  font-size: 0.74rem;
+  font-weight: 800;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  color: #1a1300;
+  border-radius: 999px;
+  background: var(--mm-star);
 }
 
 .mm-pips span {
