@@ -3,8 +3,9 @@ import { characters } from "../data/characters/character.js";
 import CharacterCell from "../components/CharacterCell.jsx";
 import { formatNumber } from "../util/divineMountainCalc.js";
 
-// girl score = (stars + 1) x weight
-// total      = (sum of all girl scores) x (1 + 0.02 x rebirths)
+// Formula 1 (by stars):  girl score = (stars + 1) x weight
+// Formula 2 (by copies): girl score = (stars counted from copies + 1) x weight   (NOT CONFIRMED)
+// total = (sum of all girl scores) x (1 + 0.02 x rebirths)
 const TIERS = [
   { name: "Mythic", weight: 70 },
   { name: "Legendary", weight: 25 },
@@ -12,8 +13,23 @@ const TIERS = [
   { name: "Rare", weight: 2 },
 ];
 const PIP_STARS = 5; // stars drawn on a card. Stars above this show as +1, +2... beside them.
-const MAX_STARS = 99; // the + button stops here
+const MAX_STARS = 99; // the star + button stops here
+const MAX_COPIES = 99;
 const REBIRTH_BONUS = 0.02;
+
+// Copies -> destiny level: D = copies - COPY_OFFSET, so 1 copy is D0, 2 copies is D1 and so on.
+const COPY_OFFSET = 1;
+// Copy formula: up to D5 each D level counts as one star. After D5 it adds extra stars:
+// [from D, to D, extra stars]. D6 = +1, D7-8 = +2, D9-10 = +3, D11-12 = +4, D13-16 = +5, D17+ = +10.
+const EXTRA_STARS = [
+  [6, 6, 1],
+  [7, 8, 2],
+  [9, 10, 3],
+  [11, 12, 4],
+  [13, 16, 5],
+  [17, Infinity, 10],
+];
+
 const FILTERS = [
   ["all", "All"],
   ["owned", "Owned"],
@@ -24,9 +40,23 @@ const STORAGE_KEY = "mmrCalculator";
 // ---------- helpers ----------
 
 const clampStars = (n) => Math.min(MAX_STARS, Math.max(0, Math.floor(Number(n)) || 0));
+const clampCopies = (n) => Math.min(MAX_COPIES, Math.max(1, Math.floor(Number(n)) || 1));
 const parseRebirths = (text) => Math.max(0, Math.floor(Number(String(text).replace(",", "."))) || 0);
 const fmt = (n) => formatNumber(n, Number.isInteger(n) ? 0 : 2);
 const round2 = (n) => Math.round(n * 100) / 100;
+
+const destinyOf = (copies) => Math.max(0, copies - COPY_OFFSET);
+const extraStarsAt = (d) => EXTRA_STARS.find(([from, to]) => d >= from && d <= to)?.[2] ?? 0;
+// Stars the copy formula counts for a number of copies.
+const copyStars = (copies) => {
+  const d = destinyOf(copies);
+  return Math.min(d, PIP_STARS) + extraStarsAt(d);
+};
+
+const starScore = (entry, weight) => (entry.stars + 1) * weight;
+const copyScore = (entry, weight) => (copyStars(entry.copies) + 1) * weight;
+
+const rangeText = (from, to) => (from === to ? `D${from}` : to === Infinity ? `D${from}+` : `D${from}-${to}`);
 
 // Remembers your picks between visits. Anything that fails to load is just ignored.
 const validNames = new Set(characters.map((c) => c.name));
@@ -34,11 +64,14 @@ function loadSaved() {
   try {
     const data = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
     if (!data) return null;
-    const owned = Object.fromEntries(
-      Object.entries(data.owned ?? {})
-        .filter(([name, stars]) => validNames.has(name) && Number.isFinite(stars))
-        .map(([name, stars]) => [name, clampStars(stars)])
-    );
+    const owned = {};
+    for (const [name, value] of Object.entries(data.owned ?? {})) {
+      if (!validNames.has(name)) continue;
+      // older saves stored just the star number
+      const entry = typeof value === "number" ? { stars: value, copies: 1 } : value;
+      if (!entry || !Number.isFinite(entry.stars)) continue;
+      owned[name] = { stars: clampStars(entry.stars), copies: clampCopies(entry.copies) };
+    }
     return { owned, rebirths: String(data.rebirths ?? "0") };
   } catch {
     return null;
@@ -47,9 +80,9 @@ function loadSaved() {
 
 // ---------- small components ----------
 
-// Round box to type a star count (2 digits). The draft keeps what you type, even an empty box,
+// Round box to type a 2-digit number. The draft keeps what you type, even an empty box,
 // until you leave the field, then it shows the real value again.
-function StarInput({ name, stars, onSet }) {
+function CountInput({ label, value, clamp, onSet }) {
   const [draft, setDraft] = useState(null);
   const change = (text) => {
     const digits = text.replace(/\D/g, "").slice(0, 2);
@@ -57,14 +90,14 @@ function StarInput({ name, stars, onSet }) {
       setDraft("");
       return;
     }
-    const n = clampStars(digits);
+    const n = clamp(digits);
     setDraft(String(n));
     onSet(n);
   };
   return (
     <input
       className="mm-star-input"
-      value={draft ?? String(stars)}
+      value={draft ?? String(value)}
       onChange={(e) => change(e.target.value)}
       onFocus={(e) => e.target.select()}
       onBlur={() => setDraft(null)}
@@ -72,14 +105,15 @@ function StarInput({ name, stars, onSet }) {
       inputMode="numeric"
       maxLength={2}
       autoComplete="off"
-      title="Type the star count"
-      aria-label={`${name} stars`}
+      title={label}
+      aria-label={label}
     />
   );
 }
 
-function CharacterCard({ name, weight, stars, onToggle, onStars, onSetStars }) {
-  const owned = stars != null;
+function CharacterCard({ name, weight, entry, onToggle, onStars, onSetStars, onCopies, onSetCopies }) {
+  const owned = entry != null;
+  const d = owned ? destinyOf(entry.copies) : 0;
   return (
     <div className={`mm-card${owned ? " is-owned" : ""}`}>
       <button type="button" className="mm-card-main" aria-pressed={owned} onClick={onToggle}>
@@ -89,36 +123,78 @@ function CharacterCard({ name, weight, stars, onToggle, onStars, onSetStars }) {
 
       {owned && (
         <div className="mm-card-foot">
-          <div className="mm-stepper">
-            <button
-              type="button"
-              aria-label={`Remove a star from ${name}`}
-              disabled={stars <= 0}
-              onClick={() => onStars(-1)}
-            >
-              &minus;
-            </button>
-            <span className="mm-rating" role="img" aria-label={`${stars} stars`}>
-              <span className="mm-pips" aria-hidden="true">
-                {Array.from({ length: PIP_STARS }, (_, i) => (
-                  <span key={i} className={i < stars ? "is-on" : undefined}>&#9733;</span>
-                ))}
+          <div className="mm-block">
+            <p className="mm-block-label">Stars</p>
+            <div className="mm-stepper">
+              <button
+                type="button"
+                aria-label={`Remove a star from ${name}`}
+                disabled={entry.stars <= 0}
+                onClick={() => onStars(-1)}
+              >
+                &minus;
+              </button>
+              <span className="mm-rating" role="img" aria-label={`${entry.stars} stars`}>
+                <span className="mm-pips" aria-hidden="true">
+                  {Array.from({ length: PIP_STARS }, (_, i) => (
+                    <span key={i} className={i < entry.stars ? "is-on" : undefined}>&#9733;</span>
+                  ))}
+                </span>
+                {entry.stars > PIP_STARS && <span className="mm-extra">+{entry.stars - PIP_STARS}</span>}
               </span>
-              {stars > PIP_STARS && <span className="mm-extra">+{stars - PIP_STARS}</span>}
-            </span>
-            <button
-              type="button"
-              aria-label={`Add a star to ${name}`}
-              disabled={stars >= MAX_STARS}
-              onClick={() => onStars(1)}
-            >
-              +
-            </button>
+              <button
+                type="button"
+                aria-label={`Add a star to ${name}`}
+                disabled={entry.stars >= MAX_STARS}
+                onClick={() => onStars(1)}
+              >
+                +
+              </button>
+            </div>
+            <div className="mm-card-edit">
+              <CountInput
+                label={`${name} stars`}
+                value={entry.stars}
+                clamp={clampStars}
+                onSet={onSetStars}
+              />
+              <p className="mm-points">
+                <strong>{fmt(starScore(entry, weight))}</strong> pts
+              </p>
+            </div>
           </div>
-          <div className="mm-card-edit">
-            <StarInput name={name} stars={stars} onSet={onSetStars} />
+
+          <div className="mm-block">
+            <p className="mm-block-label">
+              Copies <span className="mm-dbadge">D{d}</span>
+            </p>
+            <div className="mm-stepper mm-stepper-copy">
+              <button
+                type="button"
+                aria-label={`Remove a copy of ${name}`}
+                disabled={entry.copies <= 1}
+                onClick={() => onCopies(-1)}
+              >
+                &minus;
+              </button>
+              <CountInput
+                label={`${name} copies`}
+                value={entry.copies}
+                clamp={clampCopies}
+                onSet={onSetCopies}
+              />
+              <button
+                type="button"
+                aria-label={`Add a copy of ${name}`}
+                disabled={entry.copies >= MAX_COPIES}
+                onClick={() => onCopies(1)}
+              >
+                +
+              </button>
+            </div>
             <p className="mm-points">
-              <strong>{fmt((stars + 1) * weight)}</strong> pts
+              counts {copyStars(entry.copies)} star{copyStars(entry.copies) === 1 ? "" : "s"} &middot;{" "}
+              <strong>{fmt(copyScore(entry, weight))}</strong> pts
             </p>
           </div>
         </div>
@@ -130,7 +206,7 @@ function CharacterCard({ name, weight, stars, onToggle, onStars, onSetStars }) {
 // ---------- component ----------
 
 export default function MmrCalculator() {
-  // owned: { "Character name": stars }. A name that is missing means you don't have her.
+  // owned: { "Character name": { stars, copies } }. A name that is missing means you don't have her.
   const [owned, setOwned] = useState(() => loadSaved()?.owned ?? {});
   const [rebirths, setRebirths] = useState(() => loadSaved()?.rebirths ?? "0");
   const [query, setQuery] = useState("");
@@ -150,21 +226,24 @@ export default function MmrCalculator() {
     setOwned((prev) => {
       const next = { ...prev };
       if (name in next) delete next[name];
-      else next[name] = 0;
+      else next[name] = { stars: 0, copies: 1 };
       return next;
     });
-  const changeStars = (name, delta) =>
-    setOwned((prev) => ({ ...prev, [name]: clampStars((prev[name] ?? 0) + delta) }));
-  const setStars = (name, n) => setOwned((prev) => ({ ...prev, [name]: clampStars(n) }));
+  const edit = (name, fn) =>
+    setOwned((prev) => (prev[name] ? { ...prev, [name]: fn(prev[name]) } : prev));
+  const changeStars = (name, delta) => edit(name, (e) => ({ ...e, stars: clampStars(e.stars + delta) }));
+  const setStars = (name, n) => edit(name, (e) => ({ ...e, stars: clampStars(n) }));
+  const changeCopies = (name, delta) => edit(name, (e) => ({ ...e, copies: clampCopies(e.copies + delta) }));
+  const setCopies = (name, n) => edit(name, (e) => ({ ...e, copies: clampCopies(n) }));
 
-  // mode: "own" keeps the stars you already set, "max" sets every girl to 5 stars, "clear" removes them.
+  // mode: "own" adds girls you don't have yet, "max" sets every girl to 5 stars, "clear" removes them.
   const bulk = (tier, mode) =>
     setOwned((prev) => {
       const next = { ...prev };
       for (const c of characters.filter((x) => x.tier === tier)) {
         if (mode === "clear") delete next[c.name];
-        else if (mode === "max") next[c.name] = PIP_STARS;
-        else if (!(c.name in next)) next[c.name] = 0;
+        else if (mode === "max") next[c.name] = { copies: 1, ...next[c.name], stars: PIP_STARS };
+        else if (!(c.name in next)) next[c.name] = { stars: 0, copies: 1 };
       }
       return next;
     });
@@ -176,20 +255,28 @@ export default function MmrCalculator() {
 
   const rebirthCount = parseRebirths(rebirths);
 
-  const { perTier, girlTotal, multiplier, total, ownedCount } = useMemo(() => {
+  const { perTier, multiplier, starTotal, copyTotal, starGirls, copyGirls, ownedCount } = useMemo(() => {
     const perTier = TIERS.map(({ name, weight }) => {
       const list = characters.filter((c) => c.tier === name);
       const have = list.filter((c) => c.name in owned);
-      const score = have.reduce((t, c) => t + (owned[c.name] + 1) * weight, 0);
-      return { name, weight, count: list.length, owned: have.length, score };
+      return {
+        name,
+        count: list.length,
+        owned: have.length,
+        stars: have.reduce((t, c) => t + starScore(owned[c.name], weight), 0),
+        copies: have.reduce((t, c) => t + copyScore(owned[c.name], weight), 0),
+      };
     });
-    const girlTotal = perTier.reduce((t, x) => t + x.score, 0);
+    const starGirls = perTier.reduce((t, x) => t + x.stars, 0);
+    const copyGirls = perTier.reduce((t, x) => t + x.copies, 0);
     const multiplier = 1 + REBIRTH_BONUS * rebirthCount;
     return {
       perTier,
-      girlTotal,
       multiplier,
-      total: round2(girlTotal * multiplier),
+      starGirls,
+      copyGirls,
+      starTotal: round2(starGirls * multiplier),
+      copyTotal: round2(copyGirls * multiplier),
       ownedCount: perTier.reduce((t, x) => t + x.owned, 0),
     };
   }, [owned, rebirthCount]);
@@ -209,7 +296,7 @@ export default function MmrCalculator() {
     <div className="page page-xl mm-page">
       <h1>MMR Calculator</h1>
       <p className="dash-sub">
-        Tap each girl you own, then set her stars. Your MMR score updates as you go.
+        Tap each girl you own, then set her stars and copies. Both MMR formulas update as you go.
       </p>
 
       <div className="mm-layout">
@@ -264,10 +351,12 @@ export default function MmrCalculator() {
                       key={c.name}
                       name={c.name}
                       weight={weight}
-                      stars={owned[c.name]}
+                      entry={owned[c.name]}
                       onToggle={() => toggle(c.name)}
                       onStars={(delta) => changeStars(c.name, delta)}
                       onSetStars={(n) => setStars(c.name, n)}
+                      onCopies={(delta) => changeCopies(c.name, delta)}
+                      onSetCopies={(n) => setCopies(c.name, n)}
                     />
                   ))}
                 </div>
@@ -281,10 +370,25 @@ export default function MmrCalculator() {
         <aside className="mm-side" aria-label="Your MMR">
           <div className="mm-summary">
             <h2>Your MMR</h2>
-            <p className="mm-total" aria-live="polite">{fmt(total)}</p>
-            <p className="mm-formula">
-              {fmt(girlTotal)} girl score &times; {formatNumber(multiplier, 2)} rebirth bonus
-            </p>
+
+            <div className="mm-totals">
+              <div className="mm-total-box">
+                <p className="mm-total-label">By stars</p>
+                <p className="mm-total" aria-live="polite">{fmt(starTotal)}</p>
+                <p className="mm-formula">
+                  {fmt(starGirls)} &times; {formatNumber(multiplier, 2)}
+                </p>
+              </div>
+              <div className="mm-total-box is-alt">
+                <p className="mm-total-label">
+                  By copies <span className="mm-tag">Unconfirmed</span>
+                </p>
+                <p className="mm-total" aria-live="polite">{fmt(copyTotal)}</p>
+                <p className="mm-formula">
+                  {fmt(copyGirls)} &times; {formatNumber(multiplier, 2)}
+                </p>
+              </div>
+            </div>
 
             <div className="mm-field">
               <label htmlFor={rebirthId}>Rebirths</label>
@@ -295,19 +399,20 @@ export default function MmrCalculator() {
                 inputMode="numeric"
                 autoComplete="off"
               />
-              <small>Each rebirth adds {formatNumber(REBIRTH_BONUS * 100, 0)}% to the total.</small>
+              <small>Each rebirth adds {formatNumber(REBIRTH_BONUS * 100, 0)}% to both totals.</small>
             </div>
 
             <table className="mm-table">
               <thead>
-                <tr><th>Tier</th><th>Owned</th><th>Score</th></tr>
+                <tr><th>Tier</th><th>Owned</th><th>Stars</th><th>Copies</th></tr>
               </thead>
               <tbody>
                 {perTier.map((t) => (
                   <tr key={t.name} data-tier={t.name}>
                     <th scope="row">{t.name}</th>
                     <td>{t.owned}/{t.count}</td>
-                    <td>{fmt(t.score)}</td>
+                    <td>{fmt(t.stars)}</td>
+                    <td>{fmt(t.copies)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -315,10 +420,27 @@ export default function MmrCalculator() {
                 <tr>
                   <th scope="row">Total</th>
                   <td>{ownedCount}/{characters.length}</td>
-                  <td>{fmt(girlTotal)}</td>
+                  <td>{fmt(starGirls)}</td>
+                  <td>{fmt(copyGirls)}</td>
                 </tr>
               </tfoot>
             </table>
+
+            <details className="mm-how">
+              <summary>How copies are counted</summary>
+              <p>
+                Both formulas use (stars + 1) &times; weight for each girl. The copy formula gets the
+                stars from her copies: 1 copy is D0, 2 copies is D1, and so on.
+              </p>
+              <ul>
+                <li>D0 to D5: 0 to 5 stars</li>
+                {EXTRA_STARS.map(([from, to, extra]) => (
+                  <li key={from}>
+                    {rangeText(from, to)}: {PIP_STARS} stars +{extra}
+                  </li>
+                ))}
+              </ul>
+            </details>
 
             <button type="button" className="mm-reset" onClick={reset} disabled={!hasChanges}>
               Reset all
