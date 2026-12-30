@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { runeUpgradeData } from "../data/astraArenaAlter";
-import { altarLevelOdds } from "../data/astralArenaGirlAlter";
+import { runeUpgradeData } from "../data/astral_arena/astraArenaAlter";
+import { altarLevelOdds } from "../data/astral_arena/astralArenaGirlAlter";
 
 const RARITIES = [
   { key: "poor", label: "Poor quality" },

@@ -1,4 +1,4 @@
-import { characters } from "../data/character.js";
+import { characters } from "../data/characters/character.js";
 import CharacterCell from "../components/CharacterCell.jsx";
 
 // Character tier sorting order
