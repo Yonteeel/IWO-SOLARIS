@@ -43,7 +43,7 @@ const pages = {
   "resources/astra-arena-altar" : <Altar/>,
   "resources/artifacts" : <Artifacts/>,
   "resources/resources-calculator" : <ResourcesCalculator/>,
-  "resources/guild-forge-calculator" : <ResourcesCalculator/>,
+  "resources/guild-forge-calculator" : <GuildForgeCalculator/>,
 
 };
 
