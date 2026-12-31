@@ -3,8 +3,10 @@ import { characters } from "../data/characters/character.js";
 import CharacterCell from "../components/CharacterCell.jsx";
 import { formatNumber } from "../util/divineMountainCalc.js";
 
+// Destiny is the star: D0 = 0 stars, D1 = 1 star and so on.
 // Formula 1 (by stars):  girl score = (stars + 1) x weight
-// Formula 2 (by copies): girl score = (stars counted from copies + 1) x weight   (NOT CONFIRMED)
+// Formula 2 (by copies): girl score = (every copy she is worth) x weight   (NOT CONFIRMED)
+//   copies = 1 (the girl herself) + copies spent making her stars + spare copies
 // total = (sum of all girl scores) x (1 + 0.02 x rebirths)
 const TIERS = [
   { name: "Mythic", weight: 70 },
@@ -14,15 +16,13 @@ const TIERS = [
 ];
 const PIP_STARS = 5; // stars drawn on a card. Stars above this show as +1, +2... beside them.
 const MAX_STARS = 99; // the star + button stops here
-const MAX_COPIES = 99;
 const REBIRTH_BONUS = 0.02;
 
-// Copies -> destiny level: D = copies - COPY_OFFSET, so 1 copy is D0, 2 copies is D1 and so on.
-const COPY_OFFSET = 1;
-// Copy formula: up to D5 each D level counts as one star. After D5 it adds extra stars:
-// [from D, to D, extra stars]. D6 = +1, D7-8 = +2, D9-10 = +3, D11-12 = +4, D13-16 = +5, D17+ = +10.
-const EXTRA_STARS = [
-  [6, 6, 1],
+// Copies a star costs, by the destiny level it makes: [from D, to D, copies per star].
+// Your table: D6 = 1, D7-8 = 2, D9-10 = 3, D11-12 = 4, D13-16 = 5, D17+ = 10.
+// D1 to D5 are not in your table, so they are assumed to cost 1 copy each (like D6).
+const COPY_COST = [
+  [1, 6, 1],
   [7, 8, 2],
   [9, 10, 3],
   [11, 12, 4],
@@ -40,21 +40,30 @@ const STORAGE_KEY = "mmrCalculator";
 // ---------- helpers ----------
 
 const clampStars = (n) => Math.min(MAX_STARS, Math.max(0, Math.floor(Number(n)) || 0));
-const clampCopies = (n) => Math.min(MAX_COPIES, Math.max(1, Math.floor(Number(n)) || 1));
 const parseRebirths = (text) => Math.max(0, Math.floor(Number(String(text).replace(",", "."))) || 0);
 const fmt = (n) => formatNumber(n, Number.isInteger(n) ? 0 : 2);
 const round2 = (n) => Math.round(n * 100) / 100;
 
-const destinyOf = (copies) => Math.max(0, copies - COPY_OFFSET);
-const extraStarsAt = (d) => EXTRA_STARS.find(([from, to]) => d >= from && d <= to)?.[2] ?? 0;
-// Stars the copy formula counts for a number of copies.
-const copyStars = (copies) => {
-  const d = destinyOf(copies);
-  return Math.min(d, PIP_STARS) + extraStarsAt(d);
+// Copies needed to make the star at destiny level `level`.
+const costOf = (level) => COPY_COST.find(([from, to]) => level >= from && level <= to)?.[2] ?? 1;
+// Copies spent to get from D0 up to `stars`.
+const spentCopies = (stars) => {
+  let total = 0;
+  for (let level = 1; level <= stars; level += 1) total += costOf(level);
+  return total;
 };
+// Spare copies are the ones that don't make a star yet, so there is always one fewer than the next star costs.
+const maxSpare = (stars) => costOf(stars + 1) - 1;
+const clampSpare = (n, stars) => Math.min(maxSpare(stars), Math.max(0, Math.floor(Number(n)) || 0));
+const normalize = (e) => {
+  const stars = clampStars(e.stars);
+  return { stars, copies: clampSpare(e.copies, stars) };
+};
+// Every copy she is worth: the girl herself + copies spent on stars + spare copies.
+const copiesCounted = (e) => 1 + spentCopies(e.stars) + e.copies;
 
 const starScore = (entry, weight) => (entry.stars + 1) * weight;
-const copyScore = (entry, weight) => (copyStars(entry.copies) + 1) * weight;
+const copyScore = (entry, weight) => copiesCounted(entry) * weight;
 
 const rangeText = (from, to) => (from === to ? `D${from}` : to === Infinity ? `D${from}+` : `D${from}-${to}`);
 
@@ -68,9 +77,9 @@ function loadSaved() {
     for (const [name, value] of Object.entries(data.owned ?? {})) {
       if (!validNames.has(name)) continue;
       // older saves stored just the star number
-      const entry = typeof value === "number" ? { stars: value, copies: 1 } : value;
+      const entry = typeof value === "number" ? { stars: value, copies: 0 } : value;
       if (!entry || !Number.isFinite(entry.stars)) continue;
-      owned[name] = { stars: clampStars(entry.stars), copies: clampCopies(entry.copies) };
+      owned[name] = normalize(entry);
     }
     return { owned, rebirths: String(data.rebirths ?? "0") };
   } catch {
@@ -82,7 +91,7 @@ function loadSaved() {
 
 // Round box to type a 2-digit number. The draft keeps what you type, even an empty box,
 // until you leave the field, then it shows the real value again.
-function CountInput({ label, value, clamp, onSet }) {
+function CountInput({ label, value, clamp, onSet, disabled = false }) {
   const [draft, setDraft] = useState(null);
   const change = (text) => {
     const digits = text.replace(/\D/g, "").slice(0, 2);
@@ -104,6 +113,7 @@ function CountInput({ label, value, clamp, onSet }) {
       onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
       inputMode="numeric"
       maxLength={2}
+      disabled={disabled}
       autoComplete="off"
       title={label}
       aria-label={label}
@@ -113,7 +123,8 @@ function CountInput({ label, value, clamp, onSet }) {
 
 function CharacterCard({ name, weight, entry, onToggle, onStars, onSetStars, onCopies, onSetCopies }) {
   const owned = entry != null;
-  const d = owned ? destinyOf(entry.copies) : 0;
+  const need = owned ? costOf(entry.stars + 1) : 1; // copies the next star costs
+  const spareMax = need - 1;
   return (
     <div className={`mm-card${owned ? " is-owned" : ""}`}>
       <button type="button" className="mm-card-main" aria-pressed={owned} onClick={onToggle}>
@@ -124,7 +135,9 @@ function CharacterCard({ name, weight, entry, onToggle, onStars, onSetStars, onC
       {owned && (
         <div className="mm-card-foot">
           <div className="mm-block">
-            <p className="mm-block-label">Stars</p>
+            <p className="mm-block-label">
+              Stars <span className="mm-dbadge">D{entry.stars}</span>
+            </p>
             <div className="mm-stepper">
               <button
                 type="button"
@@ -166,35 +179,38 @@ function CharacterCard({ name, weight, entry, onToggle, onStars, onSetStars, onC
 
           <div className="mm-block">
             <p className="mm-block-label">
-              Copies <span className="mm-dbadge">D{d}</span>
+              Spare copies <span className="mm-dbadge">{entry.copies}/{need}</span>
             </p>
             <div className="mm-stepper mm-stepper-copy">
               <button
                 type="button"
-                aria-label={`Remove a copy of ${name}`}
-                disabled={entry.copies <= 1}
+                aria-label={`Remove a spare copy of ${name}`}
+                disabled={entry.copies <= 0}
                 onClick={() => onCopies(-1)}
               >
                 &minus;
               </button>
               <CountInput
-                label={`${name} copies`}
+                label={`${name} spare copies`}
                 value={entry.copies}
-                clamp={clampCopies}
+                clamp={(n) => clampSpare(n, entry.stars)}
                 onSet={onSetCopies}
+                disabled={spareMax === 0}
               />
               <button
                 type="button"
-                aria-label={`Add a copy of ${name}`}
-                disabled={entry.copies >= MAX_COPIES}
+                aria-label={`Add a spare copy of ${name}`}
+                disabled={entry.copies >= spareMax}
                 onClick={() => onCopies(1)}
               >
                 +
               </button>
             </div>
             <p className="mm-points">
-              counts {copyStars(entry.copies)} star{copyStars(entry.copies) === 1 ? "" : "s"} &middot;{" "}
-              <strong>{fmt(copyScore(entry, weight))}</strong> pts
+              {spareMax === 0
+                ? "Any copy makes a star right away. "
+                : `Next star needs ${need} copies. `}
+              Counts {copiesCounted(entry)} &middot; <strong>{fmt(copyScore(entry, weight))}</strong> pts
             </p>
           </div>
         </div>
@@ -226,15 +242,15 @@ export default function MmrCalculator() {
     setOwned((prev) => {
       const next = { ...prev };
       if (name in next) delete next[name];
-      else next[name] = { stars: 0, copies: 1 };
+      else next[name] = { stars: 0, copies: 0 };
       return next;
     });
   const edit = (name, fn) =>
-    setOwned((prev) => (prev[name] ? { ...prev, [name]: fn(prev[name]) } : prev));
-  const changeStars = (name, delta) => edit(name, (e) => ({ ...e, stars: clampStars(e.stars + delta) }));
-  const setStars = (name, n) => edit(name, (e) => ({ ...e, stars: clampStars(n) }));
-  const changeCopies = (name, delta) => edit(name, (e) => ({ ...e, copies: clampCopies(e.copies + delta) }));
-  const setCopies = (name, n) => edit(name, (e) => ({ ...e, copies: clampCopies(n) }));
+    setOwned((prev) => (prev[name] ? { ...prev, [name]: normalize(fn(prev[name])) } : prev));
+  const changeStars = (name, delta) => edit(name, (e) => ({ ...e, stars: e.stars + delta }));
+  const setStars = (name, n) => edit(name, (e) => ({ ...e, stars: n }));
+  const changeCopies = (name, delta) => edit(name, (e) => ({ ...e, copies: e.copies + delta }));
+  const setCopies = (name, n) => edit(name, (e) => ({ ...e, copies: n }));
 
   // mode: "own" adds girls you don't have yet, "max" sets every girl to 5 stars, "clear" removes them.
   const bulk = (tier, mode) =>
@@ -242,8 +258,8 @@ export default function MmrCalculator() {
       const next = { ...prev };
       for (const c of characters.filter((x) => x.tier === tier)) {
         if (mode === "clear") delete next[c.name];
-        else if (mode === "max") next[c.name] = { copies: 1, ...next[c.name], stars: PIP_STARS };
-        else if (!(c.name in next)) next[c.name] = { stars: 0, copies: 1 };
+        else if (mode === "max") next[c.name] = normalize({ copies: 0, ...next[c.name], stars: PIP_STARS });
+        else if (!(c.name in next)) next[c.name] = { stars: 0, copies: 0 };
       }
       return next;
     });
@@ -296,7 +312,7 @@ export default function MmrCalculator() {
     <div className="page page-xl mm-page">
       <h1>MMR Calculator</h1>
       <p className="dash-sub">
-        Tap each girl you own, then set her stars and copies. Both MMR formulas update as you go.
+        Tap each girl you own, then set her stars (destiny) and any spare copies. Both MMR formulas update as you go.
       </p>
 
       <div className="mm-layout">
@@ -429,14 +445,14 @@ export default function MmrCalculator() {
             <details className="mm-how">
               <summary>How copies are counted</summary>
               <p>
-                Both formulas use (stars + 1) &times; weight for each girl. The copy formula gets the
-                stars from her copies: 1 copy is D0, 2 copies is D1, and so on.
+                Stars are destiny levels: D0 is 0 stars, D1 is 1 star. The star formula is
+                (stars + 1) &times; weight. The copy formula counts every copy a girl is worth: the
+                girl herself, the copies spent on her stars, and spare copies that don't make a star yet.
               </p>
               <ul>
-                <li>D0 to D5: 0 to 5 stars</li>
-                {EXTRA_STARS.map(([from, to, extra]) => (
+                {COPY_COST.map(([from, to, cost]) => (
                   <li key={from}>
-                    {rangeText(from, to)}: {PIP_STARS} stars +{extra}
+                    {rangeText(from, to)}: {cost} {cost === 1 ? "copy" : "copies"} per star
                   </li>
                 ))}
               </ul>
