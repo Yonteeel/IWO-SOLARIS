@@ -6,7 +6,7 @@ import { formatNumber } from "../util/divineMountainCalc.js";
 // Destiny is the star: D0 = 0 stars, D1 = 1 star and so on.
 // Formula 1 (by stars):  girl score = (stars + 1) x weight
 // Formula 2 (by copies): girl score = (every copy she is worth) x weight   (NOT CONFIRMED)
-//   copies = 1 (the girl herself) + copies spent making her stars + spare copies
+//   copies = copies spent reaching her destiny (D0 is the girl herself) + spare copies
 // total = (sum of all girl scores) x (1 + 0.02 x rebirths)
 const TIERS = [
   { name: "Mythic", weight: 70 },
@@ -19,16 +19,15 @@ const MAX_STARS = 99; // the star + button stops here
 const MAX_COPIES = 99; // spare copies stop here
 const REBIRTH_BONUS = 0.02;
 
-// Copies a star costs, by the destiny level it makes: [from D, to D, copies per star].
-// Your table: D6 = 1, D7-8 = 2, D9-10 = 3, D11-12 = 4, D13-16 = 5, D17+ = 10.
-// D1 to D5 are not in your table, so they are assumed to cost 1 copy each (like D6).
+// Copies each destiny level costs: [from D, to D, copies]. D0 is the girl herself.
+// D0-D5 = 1 copy each, D6-7 = 2, D8-9 = 3, D10-11 = 4, D12-15 = 5, D16+ = 10.
 const COPY_COST = [
-  [1, 6, 1],
-  [7, 8, 2],
-  [9, 10, 3],
-  [11, 12, 4],
-  [13, 16, 5],
-  [17, Infinity, 10],
+  [0, 5, 1],
+  [6, 7, 2],
+  [8, 9, 3],
+  [10, 11, 4],
+  [12, 15, 5],
+  [16, Infinity, 10],
 ];
 
 const FILTERS = [
@@ -45,20 +44,20 @@ const parseRebirths = (text) => Math.max(0, Math.floor(Number(String(text).repla
 const fmt = (n) => formatNumber(n, Number.isInteger(n) ? 0 : 2);
 const round2 = (n) => Math.round(n * 100) / 100;
 
-// Copies needed to make the star at destiny level `level`.
+// Copies needed to reach destiny level `level`.
 const costOf = (level) => COPY_COST.find(([from, to]) => level >= from && level <= to)?.[2] ?? 1;
-// Copies spent to get from D0 up to `stars`.
+// Copies spent to be at destiny level `stars`: every level from D0 up to it.
 const spentCopies = (stars) => {
   let total = 0;
-  for (let level = 1; level <= stars; level += 1) total += costOf(level);
+  for (let level = 0; level <= stars; level += 1) total += costOf(level);
   return total;
 };
 // Spare copies are copies that haven't made a star. You can hold more than the next star costs:
 // they are not turned into stars, they just count in the copy formula.
 const clampSpare = (n) => Math.min(MAX_COPIES, Math.max(0, Math.floor(Number(n)) || 0));
 const normalize = (e) => ({ stars: clampStars(e.stars), copies: clampSpare(e.copies) });
-// Every copy she is worth: the girl herself + copies spent on stars + spare copies.
-const copiesCounted = (e) => 1 + spentCopies(e.stars) + e.copies;
+// Every copy she is worth: the copies spent reaching her destiny (D0 is herself) + spare copies.
+const copiesCounted = (e) => spentCopies(e.stars) + e.copies;
 
 const starScore = (entry, weight) => (entry.stars + 1) * weight;
 const copyScore = (entry, weight) => copiesCounted(entry) * weight;
@@ -454,13 +453,14 @@ export default function MmrCalculator() {
               <p>
                 Stars are destiny levels: D0 is 0 stars, D1 is 1 star. The star formula is
                 (stars + 1) &times; weight. The copy formula counts every copy a girl is worth: the
-                girl herself, the copies spent on her stars, and her spare copies. Spare copies can go over
-                what the next star costs. They are not turned into stars, they just add to the copy total.
+                copies spent reaching her destiny (D0 is the girl herself) plus her spare copies.
+                Spare copies can go over what the next star costs. They are not turned into stars,
+                they just add to the copy total.
               </p>
               <ul>
                 {COPY_COST.map(([from, to, cost]) => (
                   <li key={from}>
-                    {rangeText(from, to)}: {cost} {cost === 1 ? "copy" : "copies"} per star
+                    {rangeText(from, to)}: {cost} {cost === 1 ? "copy" : "copies"} each
                   </li>
                 ))}
               </ul>
